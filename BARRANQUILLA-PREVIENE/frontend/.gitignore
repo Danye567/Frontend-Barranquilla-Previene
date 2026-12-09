@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Contraseñas y configuración de cada computador
+.env
+.env.*
+!.env.example
