@@ -1,23 +1,24 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import datos from './data/publico.json'
+import Banner from './Banner'
+import MapaZonas from './MapaZonas'
+import { NIV } from './niveles'
+import type { Nivel } from './niveles'
+import '@fontsource/montserrat/latin-400.css'
+import '@fontsource/montserrat/latin-600.css'
+import '@fontsource/montserrat/latin-700.css'
+import '@fontsource/montserrat/latin-900.css'
 import './publico.css'
 
-type Nivel = 'critico' | 'alto' | 'medio' | 'bajo'
 type Amenaza = 'inundacion' | 'deslizamiento' | 'incendio_forestal'
 type Zona = { id_zona: string; nombre_zona: string; tipo_amenaza: Amenaza; localidad: string; barrios: string; inmuebles_en_zona: number; riesgo_alto_o_critico: number | string; pct_alto_o_critico: number; nivel_zona: Nivel }
 type Barrio = { barrio: string; localidad: string; inmuebles: number; riesgo_alto_o_critico: number | string; pct_alto_o_critico: number; zonas: string[] }
 type Resumen = { id_zona: string; estacion: string; umbral_mm_h: number; horas_sobre_umbral: number; max_mm_h: number; primera_alerta: string | null }
-type Coord = number[]
-type Feature = { properties: { id_zona: string; nombre_zona: string; nivel_amenaza: 'alta' | 'media' | null; elemento: 'zona' | 'cauce' }; geometry: { type: string; coordinates: Coord[][] | Coord[] } }
 
-const GEO = (datos.zonas_geo as unknown as { features: Feature[] }).features
 const ZONAS = datos.zonas as unknown as Zona[]
 const BARRIOS = datos.barrios as unknown as Barrio[]
 const RESUMEN = datos.alertas.resumen as unknown as Resumen[]
 
-const NIV: Record<Nivel, [string, string, string]> = { critico: ['Crítico', '#b3261e', '179,38,30'], alto: ['Alto', '#d9680b', '217,104,11'], medio: ['Medio', '#e0b400', '224,180,0'], bajo: ['Bajo', '#2f855a', '47,133,90'] }
-const NIVS: Nivel[] = ['critico', 'alto', 'medio', 'bajo']
 const TIPO: Record<Amenaza, string> = { inundacion: 'Inundación', deslizamiento: 'Deslizamiento', incendio_forestal: 'Incendio de cobertura vegetal' }
 const QUEHACER: Record<Amenaza, string[]> = {
   inundacion: ['Conozca la ruta de evacuación y el punto de encuentro de su barrio.', 'Mantenga documentos, medicinas y objetos de valor en un lugar alto.', 'Con lluvia fuerte aléjese del cauce y no cruce corrientes de agua.', 'Mantenga limpio el frente de su vivienda: sin basura que tape sumideros o caños.', 'En emergencia llame a la línea 123.'],
@@ -25,100 +26,6 @@ const QUEHACER: Record<Amenaza, string[]> = {
   incendio_forestal: ['No haga quemas ni arroje colillas o vidrios en lotes con vegetación.', 'Mantenga limpio el lote y el contorno de la vivienda de maleza seca.', 'Conozca la ruta de salida; evite zonas con humo.', 'Reporte focos de fuego de inmediato.', 'En emergencia llame a la línea 123 (Bomberos).'],
 }
 const zinfo: Record<string, Zona> = Object.fromEntries(ZONAS.map(z => [z.id_zona, z]))
-
-/* ---------- proyección del mapa ---------- */
-const walk = (c: unknown, fn: (p: Coord) => void): void => { const a = c as unknown[]; if (typeof a[0] === 'number') fn(a as Coord); else a.forEach(x => walk(x, fn)) }
-const B = { lo: 1e9, hi: -1e9, la: 1e9, ha: -1e9 }
-GEO.forEach(f => walk(f.geometry.coordinates, ([x, y]) => { B.lo = Math.min(B.lo, x); B.hi = Math.max(B.hi, x); B.la = Math.min(B.la, y); B.ha = Math.max(B.ha, y) }))
-const KX = Math.cos(((B.la + B.ha) / 2) * Math.PI / 180)
-const PX = (lon: number) => (lon - B.lo) * KX * 1e5
-const PY = (lat: number) => (B.ha - lat) * 1e5
-type Box = { x: number; y: number; w: number; h: number }
-const FULL: Box = { x: -400, y: -400, w: (B.hi - B.lo) * KX * 1e5 + 800, h: (B.ha - B.la) * 1e5 + 800 }
-const ring = (r: Coord[]) => 'M' + r.map(([x, y]) => `${PX(x).toFixed(0)} ${PY(y).toFixed(0)}`).join('L') + 'Z'
-const line = (r: Coord[]) => 'M' + r.map(([x, y]) => `${PX(x).toFixed(0)} ${PY(y).toFixed(0)}`).join('L')
-function zoneBox(id: string): Box {
-  const b = { lo: 1e9, hi: -1e9, la: 1e9, ha: -1e9 }
-  GEO.filter(f => f.properties.id_zona === id).forEach(f => walk(f.geometry.coordinates, ([x, y]) => { b.lo = Math.min(b.lo, x); b.hi = Math.max(b.hi, x); b.la = Math.min(b.la, y); b.ha = Math.max(b.ha, y) }))
-  const x0 = PX(b.lo), x1 = PX(b.hi), y0 = PY(b.ha), y1 = PY(b.la), pad = Math.max(x1 - x0, y1 - y0) * 0.12
-  return { x: x0 - pad, y: y0 - pad, w: x1 - x0 + 2 * pad, h: y1 - y0 + 2 * pad }
-}
-const SHAPES = GEO.map((f, i) => {
-  const p = f.properties
-  if (p.elemento === 'cauce') return { key: i, kind: 'cauce' as const, d: line(f.geometry.coordinates as Coord[]), p, cx: 0, cy: 0 }
-  const r = (f.geometry.coordinates as Coord[][])[0]
-  let sx = 0, sy = 0; r.forEach(([x, y]) => { sx += PX(x); sy += PY(y) })
-  return { key: i, kind: 'zona' as const, d: ring(r), p, cx: sx / r.length, cy: sy / r.length }
-})
-
-function MapaZonas({ selected, onSelect }: { selected: string | null; onSelect: (id: string) => void }) {
-  const wrap = useRef<HTMLDivElement>(null)
-  const svgRef = useRef<SVGSVGElement>(null)
-  const [size, setSize] = useState({ w: 0, h: 0 })
-  const [vb, setVb] = useState<Box>(FULL)
-  const drag = useRef<{ x: number; y: number; vb: Box; moved: boolean } | null>(null)
-  const ready = useRef(false)
-
-  const fitBox = (b: Box, s = size): Box => {
-    const r = s.w / (s.h || 1) || 1.3
-    let w = b.w, h = b.h
-    if (w / h < r) w = h * r; else h = w / r
-    return { x: b.x - (w - b.w) / 2, y: b.y - (h - b.h) / 2, w, h }
-  }
-  useLayoutEffect(() => {
-    const el = wrap.current; if (!el) return
-    const measure = () => { const s = { w: el.clientWidth, h: el.clientHeight }; setSize(s); if (!ready.current && s.w) { ready.current = true; setVb(fitBox(FULL, s)) } }
-    measure()
-    const ro = new ResizeObserver(measure); ro.observe(el)
-    return () => ro.disconnect()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-  useEffect(() => { if (ready.current) setVb(fitBox(selected ? zoneBox(selected) : FULL)) }, [selected]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const zoom = (f: number, cx = vb.x + vb.w / 2, cy = vb.y + vb.h / 2) => setVb(v => ({ x: cx - (cx - v.x) * f, y: cy - (cy - v.y) * f, w: v.w * f, h: v.h * f }))
-  useEffect(() => {
-    const svg = svgRef.current; if (!svg) return
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault()
-      const r = svg.getBoundingClientRect()
-      setVb(v => { const cx = v.x + (e.clientX - r.left) / r.width * v.w, cy = v.y + (e.clientY - r.top) / r.height * v.h, f = e.deltaY < 0 ? 0.8 : 1.25; return { x: cx - (cx - v.x) * f, y: cy - (cy - v.y) * f, w: v.w * f, h: v.h * f } })
-    }
-    svg.addEventListener('wheel', onWheel, { passive: false })
-    return () => svg.removeEventListener('wheel', onWheel)
-  }, [])
-
-  const down = (e: ReactPointerEvent<SVGSVGElement>) => { drag.current = { x: e.clientX, y: e.clientY, vb, moved: false } }
-  const move = (e: ReactPointerEvent<SVGSVGElement>) => {
-    const d = drag.current; if (!d) return
-    const k = d.vb.w / (size.w || 1)
-    if (!d.moved && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 4) { d.moved = true; e.currentTarget.setPointerCapture(e.pointerId) }
-    if (!d.moved) return
-    setVb({ ...d.vb, x: d.vb.x - (e.clientX - d.x) * k, y: d.vb.y - (e.clientY - d.y) * k })
-  }
-  const px = size.w || 800
-  const fs = 12 * vb.w / px
-
-  return <div className="pub-map" ref={wrap}>
-    <svg ref={svgRef} viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} role="img" aria-label="Mapa de zonas de amenaza de Barranquilla" onPointerDown={down} onPointerMove={move} onPointerUp={() => { setTimeout(() => { drag.current = null }, 0) }}>
-      {SHAPES.map(s => {
-        if (s.kind === 'cauce') return <path key={s.key} d={s.d} fill="none" stroke="#2a7fc1" strokeWidth={3} strokeLinecap="round" vectorEffect="non-scaling-stroke"><title>{`Cauce · ${s.p.nombre_zona}`}</title></path>
-        const alta = s.p.nivel_amenaza === 'alta', sel = selected === s.p.id_zona
-        const col = NIV[zinfo[s.p.id_zona]?.nivel_zona]?.[2] ?? '120,120,120'
-        return <path key={s.key} d={s.d} fill={`rgba(${col},${alta ? 0.38 : 0.2})`} stroke={sel ? '#082B59' : alta ? '#b3261e' : '#a98a00'} strokeWidth={sel ? 3.5 : 2} strokeDasharray={alta ? undefined : '6 4'} vectorEffect="non-scaling-stroke" style={{ cursor: 'pointer' }} onClick={() => { if (!drag.current?.moved) onSelect(s.p.id_zona) }}><title>{`${s.p.id_zona} · ${s.p.nombre_zona} · amenaza ${s.p.nivel_amenaza}`}</title></path>
-      })}
-      {SHAPES.filter(s => s.kind === 'zona' && s.p.nivel_amenaza === 'alta').map(s => <text key={`t${s.key}`} x={s.cx} y={s.cy} textAnchor="middle" fontWeight={700} fill="#22303d" paintOrder="stroke" stroke="#fff" strokeWidth={3} vectorEffect="non-scaling-stroke" style={{ pointerEvents: 'none', fontSize: fs }}>{s.p.id_zona}</text>)}
-    </svg>
-    <div className="pub-map-ctl">
-      <button type="button" aria-label="Acercar" onClick={() => zoom(0.7)}>+</button>
-      <button type="button" aria-label="Alejar" onClick={() => zoom(1.4)}>−</button>
-      <button type="button" aria-label="Ver toda la ciudad" onClick={() => { if (selected) onSelect(''); else setVb(fitBox(FULL)) }}>⤢</button>
-    </div>
-    <div className="pub-legend">
-      {NIVS.map(n => <span key={n}><em style={{ background: NIV[n][1], opacity: 0.6 }} />Zona: {NIV[n][0]}</span>)}
-      <span><s />Cauce</span>
-    </div>
-  </div>
-}
 
 const Badge = ({ n }: { n: Nivel }) => <span className={`pub-badge n-${n}`}>{NIV[n][0]}</span>
 
@@ -179,8 +86,24 @@ function VistaQueHacer() {
   return <div className="pub-two">{(Object.keys(QUEHACER) as Amenaza[]).map(t => <div className="pub-card" key={t}><h2>{TIPO[t]}</h2><ul>{QUEHACER[t].map(x => <li key={x}>{x}</li>)}</ul></div>)}</div>
 }
 
+function VistaInicio() {
+  const criticas = ZONAS.filter(z => z.nivel_zona === 'critico' || z.nivel_zona === 'alto').length
+  const accesos = [
+    ['#mapa-zonas', 'Mapa de zonas', `Mira en el mapa las ${ZONAS.length} zonas de amenaza de la ciudad y qué hacer en cada una.`],
+    ['#barrios', 'Barrios', `Busca tu barrio entre ${BARRIOS.length} y conoce el riesgo de tu sector.`],
+    ['#alertas-lluvia', 'Alertas de lluvia', 'Revisa cuándo la lluvia supera el umbral de cada zona y prueba una alerta.'],
+    ['#que-hacer', '¿Qué hacer?', 'Qué hacer ante inundaciones, deslizamientos e incendios de cobertura vegetal.'],
+  ]
+  return <>
+    <Banner className="pub-banner" href="#mapa-zonas" etiqueta="Explorar el mapa de zonas" />
+    <div className="pub-bienvenida"><span className="pub-etiqueta">Prevenir es de todos</span><h2>Saber qué hacer te protege</h2>
+      <p>Consulta las {ZONAS.length} zonas de amenaza de la ciudad: {criticas === 1 ? '1 tiene' : `${criticas} tienen`} riesgo alto o crítico. Mostramos solo datos por zona o barrio, nunca de hogares ni viviendas.</p>
+      <a className="pub-emergencia" href="tel:123">Emergencias 123</a></div>
+    <div className="pub-inicio">{accesos.map(([href, t, d]) => <a key={href} href={href} className="pub-acceso"><h2>{t}</h2><p>{d}</p><span>Ver</span></a>)}</div>
+  </>
+}
+
 export default function PublicoPanel({ tab }: { tab: string }) {
   useEffect(() => { window.scrollTo(0, 0) }, [tab])
-  const esMapa = !['barrios', 'alertas-lluvia', 'que-hacer'].includes(tab)
-  return <div className="pub-panel">{esMapa && <a className="hero-banner pub-banner" href="#mapa-zonas" aria-label="Explorar el mapa de zonas"><img className="hero-panel-image" src="/images/Banner.jpeg" alt="Prevenir hoy, proteger el mañana. Una Barranquilla más segura, con información inteligente y decisiones oportunas." /></a>}{tab === 'barrios' ? <VistaBarrios /> : tab === 'alertas-lluvia' ? <VistaAlertas /> : tab === 'que-hacer' ? <VistaQueHacer /> : <VistaMapa />}</div>
+    return <div className="pub-panel">{tab === 'inicio' ? <VistaInicio /> : tab === 'barrios' ? <VistaBarrios /> : tab === 'alertas-lluvia' ? <VistaAlertas /> : tab === 'que-hacer' ? <VistaQueHacer /> : <VistaMapa />}</div>
 }

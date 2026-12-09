@@ -13,7 +13,16 @@ export function leerSesion(): SesionUsuario | null {
   } catch { return null }
 }
 
+// TEMPORAL: usuario de prueba mientras no existe el backend. Solo activo con `npm run dev`
+// (o con VITE_LOGIN_DEMO=true). Eliminar cuando /login real esté disponible.
+const DEMO_ACTIVO = import.meta.env.DEV || import.meta.env.VITE_LOGIN_DEMO === 'true'
+
 export async function iniciarSesion(usuario: string, contrasena: string): Promise<SesionUsuario> {
+  if (DEMO_ACTIVO && usuario === 'aa' && contrasena === 'aa') {
+    const sesion: SesionUsuario = { nombre: 'Usuario de prueba', rol: ETIQUETA_ROL.oficina }
+    localStorage.setItem(CLAVE_SESION, JSON.stringify(sesion))
+    return sesion
+  }
   const { data } = await api.post<LoginRespuesta>('/login', { usuario, contrasena })
   const sesion: SesionUsuario = { nombre: data.nombre ?? data.usuario ?? usuario, rol: ETIQUETA_ROL[data.rol] ?? 'Funcionario' }
   localStorage.setItem(CLAVE_SESION, JSON.stringify(sesion))

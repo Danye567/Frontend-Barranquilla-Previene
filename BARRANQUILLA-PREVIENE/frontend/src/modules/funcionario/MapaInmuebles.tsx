@@ -1,0 +1,107 @@
+import { useEffect, useRef, useState } from 'react'
+import type { Map as MapLibreMap, LngLatBoundsLike, MapMouseEvent } from 'maplibre-gl'
+import datos from './data/funcionario.json'
+import { NIV, NIVS } from '../publico/niveles'
+import { cargarMapLibre } from '../mapa3d/maplibre'
+import type { Inmueble } from './datos'
+
+type Feature = { type: 'Feature'; properties: { id_zona: string; nivel_amenaza: 'alta' | 'media' | null; elemento: 'zona' | 'cauce' }; geometry: { type: string; coordinates: unknown } }
+const FEATURES = (datos.zonas_geo as unknown as { features: Feature[] }).features
+
+type Bounds = [number, number, number, number]
+function recorrer(c: unknown, fn: (x: number, y: number) => void): void {
+  const a = c as unknown[]
+  if (typeof a[0] === 'number') fn(a[0] as number, a[1] as number); else a.forEach(x => recorrer(x, fn))
+}
+function limites(id?: string): LngLatBoundsLike {
+  let b: Bounds = [1e9, 1e9, -1e9, -1e9]
+  FEATURES.filter(f => !id || f.properties.id_zona === id).forEach(f => recorrer(f.geometry.coordinates, (x, y) => { b = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)] }))
+  return [[b[0], b[1]], [b[2], b[3]]]
+}
+const puntosGeo = (l: Inmueble[]) => ({
+  type: 'FeatureCollection',
+  features: l.map(i => ({ type: 'Feature', properties: { id: i.id, p: i.p, color: NIV[i.n][1] }, geometry: { type: 'Point', coordinates: [i.lng, i.lat] } })),
+}) as never
+
+const VISTA_3D = { pitch: 45, bearing: -15 }
+const AJUSTE = { padding: 60, maxZoom: 16, duration: 600, ...VISTA_3D }
+
+type Props = { puntos: Inmueble[]; zona: string; seleccionado: string | null; onPunto: (id: string) => void; onZona: (id: string) => void }
+
+export default function MapaInmuebles({ puntos, zona, seleccionado, onPunto, onZona }: Props) {
+  const contenedor = useRef<HTMLDivElement>(null)
+  const mapa = useRef<MapLibreMap | null>(null)
+  const listo = useRef(false)
+  const [satelite, setSatelite] = useState(false)
+  const estado = useRef({ puntos, zona, seleccionado, satelite, onPunto, onZona })
+  useEffect(() => { estado.current = { puntos, zona, seleccionado, satelite, onPunto, onZona } })
+
+  useEffect(() => {
+    let cancelado = false
+    cargarMapLibre().then(maplibregl => {
+      if (cancelado || !contenedor.current) return
+      const m = new maplibregl.Map({ container: contenedor.current, style: 'https://tiles.openfreemap.org/styles/liberty', bounds: limites(), fitBoundsOptions: { padding: 50, maxZoom: 16 }, ...VISTA_3D, cooperativeGestures: true })
+      m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }))
+      m.on('load', () => {
+        const e = estado.current
+        m.addSource('satelite', { type: 'raster', tileSize: 256, maxzoom: 19, tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], attribution: 'Imágenes © Esri, Maxar, Earthstar Geographics y comunidad GIS' })
+        const primera = m.getStyle().layers.find(l => l.type === 'symbol')?.id
+        m.addLayer({ id: 'satelite', type: 'raster', source: 'satelite', layout: { visibility: e.satelite ? 'visible' : 'none' } }, primera)
+        m.addSource('zonas', { type: 'geojson', data: { type: 'FeatureCollection', features: FEATURES } as never })
+        const zonaF = ['==', ['get', 'elemento'], 'zona']
+        const alta = ['==', ['get', 'nivel_amenaza'], 'alta']
+        m.addLayer({ id: 'zonas-fill', type: 'fill', source: 'zonas', filter: zonaF as never, paint: { 'fill-color': ['case', alta, '#b3261e', '#e0b400'] as never, 'fill-opacity': ['case', alta, 0.22, 0.14] as never } })
+        m.addLayer({ id: 'zonas-borde-alta', type: 'line', source: 'zonas', filter: ['all', zonaF, alta] as never, paint: { 'line-color': '#b3261e', 'line-width': 2 } })
+        m.addLayer({ id: 'zonas-borde-media', type: 'line', source: 'zonas', filter: ['all', zonaF, ['!', alta]] as never, paint: { 'line-color': '#a98a00', 'line-width': 2, 'line-dasharray': [3, 2] } })
+        m.addLayer({ id: 'cauces', type: 'line', source: 'zonas', filter: ['==', ['get', 'elemento'], 'cauce'], layout: { 'line-cap': 'round' }, paint: { 'line-color': '#2a7fc1', 'line-width': 3 } })
+        m.addLayer({ id: 'zonas-sel', type: 'line', source: 'zonas', filter: ['==', ['get', 'id_zona'], e.zona], paint: { 'line-color': '#082B59', 'line-width': 4 } })
+        m.addLayer({ id: 'zonas-etiqueta', type: 'symbol', source: 'zonas', filter: ['all', zonaF, alta] as never, layout: { 'text-field': ['get', 'id_zona'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true }, paint: { 'text-color': '#22303d', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } })
+        m.addSource('inmuebles', { type: 'geojson', data: puntosGeo(e.puntos) })
+        m.addLayer({ id: 'puntos', type: 'circle', source: 'inmuebles', paint: { 'circle-color': ['get', 'color'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 3, 14, 5, 17, 9], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1, 'circle-opacity': 0.92 }, layout: { 'circle-sort-key': ['get', 'p'] } })
+        m.addLayer({ id: 'punto-sel', type: 'circle', source: 'inmuebles', filter: ['==', ['get', 'id'], e.seleccionado ?? ''], paint: { 'circle-color': 'rgba(0,0,0,0)', 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 8, 17, 16], 'circle-stroke-color': '#111', 'circle-stroke-width': 3 } })
+        m.on('click', (ev: MapMouseEvent) => {
+          const p = m.queryRenderedFeatures(ev.point, { layers: ['puntos'] })[0]
+          if (p) { estado.current.onPunto(String(p.properties.id)); return }
+          const z = m.queryRenderedFeatures(ev.point, { layers: ['zonas-fill'] })[0]
+          if (z) estado.current.onZona(String(z.properties.id_zona))
+        })
+        for (const capa of ['puntos', 'zonas-fill']) {
+          m.on('mouseenter', capa, () => { m.getCanvas().style.cursor = 'pointer' })
+          m.on('mouseleave', capa, () => { m.getCanvas().style.cursor = '' })
+        }
+        listo.current = true
+        if (e.zona) m.fitBounds(limites(e.zona), AJUSTE)
+      })
+      mapa.current = m
+    })
+    return () => { cancelado = true; listo.current = false; mapa.current?.remove(); mapa.current = null }
+  }, [])
+
+  useEffect(() => { if (listo.current) (mapa.current?.getSource('inmuebles') as { setData: (d: never) => void } | undefined)?.setData(puntosGeo(puntos)) }, [puntos])
+  useEffect(() => { if (listo.current) mapa.current?.setLayoutProperty('satelite', 'visibility', satelite ? 'visible' : 'none') }, [satelite])
+  useEffect(() => {
+    const m = mapa.current; if (!m || !listo.current) return
+    m.setFilter('zonas-sel', ['==', ['get', 'id_zona'], zona])
+    m.fitBounds(limites(zona || undefined), AJUSTE)
+  }, [zona])
+  useEffect(() => {
+    const m = mapa.current; if (!m || !listo.current) return
+    m.setFilter('punto-sel', ['==', ['get', 'id'], seleccionado ?? ''])
+    const i = seleccionado ? estado.current.puntos.find(x => x.id === seleccionado) : null
+    if (i) m.easeTo({ center: [i.lng, i.lat], zoom: Math.max(m.getZoom(), 15), duration: 500 })
+  }, [seleccionado])
+
+  return <div className="pub-map fn-map">
+    <div className="pub-map-canvas" ref={contenedor} role="img" aria-label="Mapa de inmuebles por nivel de riesgo" />
+    <div className="pub-map-top">
+      <button type="button" className="pub-map-btn" onClick={() => { if (zona) onZona(''); else mapa.current?.fitBounds(limites(), AJUSTE) }}>Ver toda la ciudad<span className="pub-map-corto">Ciudad</span></button>
+      <button type="button" className="pub-map-btn" aria-pressed={satelite} onClick={() => setSatelite(v => !v)}>{satelite ? 'Mapa' : 'Satélite'}</button>
+    </div>
+    <div className="pub-legend">
+      {NIVS.map(n => <span key={n}><i className="fn-dot" style={{ background: NIV[n][1] }} />{NIV[n][0]}</span>)}
+      <span><s />Cauce</span>
+      <span><em style={{ background: 'rgba(179,38,30,.22)' }} />Amenaza alta</span>
+      <span><em style={{ background: 'rgba(224,180,0,.18)' }} />Amenaza media</span>
+    </div>
+  </div>
+}

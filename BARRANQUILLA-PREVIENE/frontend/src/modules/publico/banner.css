@@ -1,0 +1,7 @@
+@font-face{font-family:'BQP Inter';font-weight:700;font-style:normal;font-display:swap;src:url('@fontsource/inter/files/inter-latin-700-normal.woff2') format('woff2'),url('@fontsource/inter/files/inter-latin-700-normal.woff') format('woff')}
+.hero-banner{position:relative;container-type:inline-size}
+.hero-texto{position:absolute;left:24.85cqw;top:50%;transform:translateY(-47%);color:#fff;font-family:'BQP Inter',"Segoe UI",Arial,sans-serif;font-weight:700;text-shadow:0 .15cqw .4cqw #00143c99;pointer-events:none}
+.hero-texto p{margin:0}
+.hero-titulo{font-size:2.15cqw;line-height:2.37cqw}
+.hero-subtitulo{font-size:1.45cqw;line-height:1.6cqw;margin-top:1.05cqw!important}
+.hero-subtitulo em{font-style:normal;color:#FFC41F}
