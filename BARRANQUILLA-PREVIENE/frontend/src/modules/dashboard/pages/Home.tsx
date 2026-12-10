@@ -38,7 +38,7 @@ export default function Home() {
   const navItems = usuario?.rol === 'oficina' ? funcionarioNav : usuario?.rol === 'campo' ? fieldNav : publicNav
   const current = usuario?.rol === 'oficina'
     ? (FUNC_TABS.includes(activeHref.slice(1)) ? activeHref : '#mapa-detalle')
-    : navItems.some(i => i.href === activeHref) ? activeHref : navItems[0].href
+    : navItems.some(i => i.href === activeHref) || (!usuario && activeHref === '#barrios') ? activeHref : navItems[0].href
   return <div className="dashboard-shell">
     {sidebarOpen && <button className="sidebar-backdrop" aria-label="Cerrar menú" onClick={() => setSidebarOpen(false)} />}
     <aside className={`sidebar ${sidebarOpen ? 'sidebar-open' : ''}`} aria-label="Navegación institucional">
