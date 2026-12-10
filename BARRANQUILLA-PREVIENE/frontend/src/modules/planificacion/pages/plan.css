@@ -1,0 +1,48 @@
+/* Pantalla del plan por zona. Usa las variables y clases de dashboard.css
+   (panel, indicator-card, status-pill, login-button); aquí solo lo propio. */
+
+.plan-page { display: grid; gap: 10px; }
+.plan-heading { margin-bottom: 0; }
+.plan-heading h2 { font-size: 12px; }
+.plan-heading h2 svg { color: #347eb6; }
+.plan-acciones { display: flex; align-items: center; gap: 10px; }
+.plan-acciones small { color: var(--muted); font-size: 8px; }
+.plan-acciones .login-button { border: 0; cursor: pointer; font-family: inherit; }
+.plan-acciones .login-button:disabled { opacity: .6; cursor: default; }
+
+.plan-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.plan-kpi { padding: 10px; }
+.plan-kpi .indicator-copy strong { font-size: 15px; }
+.plan-kpi .indicator-copy small { font-size: 8px; }
+
+.plan-panel { padding: 0; }
+.plan-tabla-scroll { overflow-x: auto; }
+.plan-tabla { width: 100%; border-collapse: collapse; font-size: 9px; color: var(--ink); }
+.plan-tabla th {
+  background: #f6f9fc; color: var(--muted); font-size: 8px; font-weight: 600; text-align: left;
+  padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap;
+}
+.plan-tabla td { padding: 7px 8px; border-bottom: 1px solid #edf1f5; vertical-align: top; }
+.plan-tabla tbody tr:hover { background: #fafcfe; }
+.plan-tabla td small { display: block; color: var(--muted); font-size: 8px; margin-top: 2px; }
+.plan-tabla .status-pill { font-size: 8px; padding: 2px 7px; }
+.plan-orden {
+  font-weight: 700; color: var(--navy); font-size: 11px; text-align: center; width: 38px;
+}
+.plan-antes-despues { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.plan-antes-despues strong { color: #29946b; }
+.plan-justificacion { min-width: 260px; max-width: 420px; line-height: 1.35; color: #2e435d; }
+
+.plan-nota { color: var(--muted); font-size: 8px; margin: 0; padding: 8px 10px; }
+.plan-error {
+  margin: 0; padding: 8px 10px; border-radius: 7px; font-size: 9px;
+  color: #be4444; background: #fff0ef; border: 1px solid #f6d0cd;
+}
+
+@media (width <= 900px) {
+  .plan-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (width <= 540px) {
+  .plan-kpis { grid-template-columns: 1fr; }
+  .plan-heading { flex-wrap: wrap; }
+}
