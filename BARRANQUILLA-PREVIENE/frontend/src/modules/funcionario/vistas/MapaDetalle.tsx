@@ -41,7 +41,7 @@ export default function VistaMapa({ d, f, setF, lista, sel, setSel, ficha }: Ctx
     </div>
     <FiltrosUI d={d} f={f} setF={setF} />
     <div className="pub-grid">
-      <div><MapaInmuebles zonas={d.zonasGeo} puntos={lista} zona={f.zona} seleccionado={sel} onPunto={setSel} onZona={z => setF({ ...f, zona: z })} />
+      <div><MapaInmuebles zonas={d.zonasGeo} puntos={lista} zona={f.zona} focoPuntos={f.loc || f.barrio} seleccionado={sel} onPunto={setSel} onZona={z => setF({ ...f, zona: z })} />
         <p className="pub-muted fn-cnt" aria-live="polite">{fmt(lista.length)} inmuebles · {fmt(personas)} personas con los filtros actuales. En pantallas táctiles use dos dedos para mover el mapa.</p></div>
       <div className="pub-side"><Detalle d={d} i={d.inmuebles.find(i => i.id === sel)} onFicha={ficha} /></div>
     </div>

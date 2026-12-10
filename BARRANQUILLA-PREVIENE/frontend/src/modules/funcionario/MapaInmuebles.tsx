@@ -15,6 +15,15 @@ function limites(FEATURES: ZonaGeo[], id?: string): LngLatBoundsLike {
   FEATURES.filter(f => !id || f.properties.id_zona === id).forEach(f => recorrer(f.geometry.coordinates, (x, y) => { b = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)] }))
   return [[b[0], b[1]], [b[2], b[3]]]
 }
+function limitesPuntos(puntos: Inmueble[]): LngLatBoundsLike | null {
+  if (!puntos.length) return null
+  const longitudes = puntos.map(p => p.lng), latitudes = puntos.map(p => p.lat)
+  const centroLng = (Math.min(...longitudes) + Math.max(...longitudes)) / 2
+  const centroLat = (Math.min(...latitudes) + Math.max(...latitudes)) / 2
+  const medioAncho = Math.max((Math.max(...longitudes) - Math.min(...longitudes)) / 2, 0.0007)
+  const medioAlto = Math.max((Math.max(...latitudes) - Math.min(...latitudes)) / 2, 0.0007)
+  return [[centroLng - medioAncho, centroLat - medioAlto], [centroLng + medioAncho, centroLat + medioAlto]]
+}
 const puntosGeo = (l: Inmueble[]) => ({
   type: 'FeatureCollection',
   features: l.map(i => ({ type: 'Feature', properties: { id: i.id, p: i.p, color: NIV[i.n][1] }, geometry: { type: 'Point', coordinates: [i.lng, i.lat] } })),
@@ -23,15 +32,15 @@ const puntosGeo = (l: Inmueble[]) => ({
 const VISTA_3D = { pitch: 45, bearing: -15 }
 const AJUSTE = { padding: 60, maxZoom: 16, duration: 600, ...VISTA_3D }
 
-type Props = { zonas: ZonaGeo[]; puntos: Inmueble[]; zona: string; seleccionado: string | null; onPunto: (id: string) => void; onZona: (id: string) => void }
+type Props = { zonas: ZonaGeo[]; puntos: Inmueble[]; zona: string; focoPuntos: string; seleccionado: string | null; onPunto: (id: string) => void; onZona: (id: string) => void }
 
-export default function MapaInmuebles({ zonas, puntos, zona, seleccionado, onPunto, onZona }: Props) {
+export default function MapaInmuebles({ zonas, puntos, zona, focoPuntos, seleccionado, onPunto, onZona }: Props) {
   const contenedor = useRef<HTMLDivElement>(null)
   const mapa = useRef<MapLibreMap | null>(null)
   const listo = useRef(false)
   const [satelite, setSatelite] = useState(false)
-  const estado = useRef({ puntos, zona, seleccionado, satelite, onPunto, onZona })
-  useEffect(() => { estado.current = { puntos, zona, seleccionado, satelite, onPunto, onZona } })
+  const estado = useRef({ puntos, zona, focoPuntos, seleccionado, satelite, onPunto, onZona })
+  useEffect(() => { estado.current = { puntos, zona, focoPuntos, seleccionado, satelite, onPunto, onZona } })
 
   useEffect(() => {
     let cancelado = false
@@ -67,20 +76,23 @@ export default function MapaInmuebles({ zonas, puntos, zona, seleccionado, onPun
           m.on('mouseleave', capa, () => { m.getCanvas().style.cursor = '' })
         }
         listo.current = true
-        if (e.zona) m.fitBounds(limites(zonas, e.zona), AJUSTE)
+        const bounds = e.focoPuntos ? limitesPuntos(e.puntos) : null
+        if (bounds) m.fitBounds(bounds, AJUSTE)
+        else if (e.zona) m.fitBounds(limites(zonas, e.zona), AJUSTE)
       })
       mapa.current = m
     })
     return () => { cancelado = true; listo.current = false; mapa.current?.remove(); mapa.current = null }
-  }, [])
+  }, [zonas])
 
   useEffect(() => { if (listo.current) (mapa.current?.getSource('inmuebles') as { setData: (d: never) => void } | undefined)?.setData(puntosGeo(puntos)) }, [puntos])
   useEffect(() => { if (listo.current) mapa.current?.setLayoutProperty('satelite', 'visibility', satelite ? 'visible' : 'none') }, [satelite])
   useEffect(() => {
     const m = mapa.current; if (!m || !listo.current) return
     m.setFilter('zonas-sel', ['==', ['get', 'id_zona'], zona])
-    m.fitBounds(limites(zonas, zona || undefined), AJUSTE)
-  }, [zona])
+    const bounds = focoPuntos ? limitesPuntos(puntos) : null
+    m.fitBounds(bounds ?? limites(zonas, zona || undefined), AJUSTE)
+  }, [zona, focoPuntos, puntos, zonas])
   useEffect(() => {
     const m = mapa.current; if (!m || !listo.current) return
     m.setFilter('punto-sel', ['==', ['get', 'id'], seleccionado ?? ''])
