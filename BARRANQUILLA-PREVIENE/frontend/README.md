@@ -22,11 +22,14 @@ Este repositorio tiene solo las pantallas. Todos los datos vienen del servidor (
 |---|---|
 | Mapa y detalle | Inmuebles coloreados por nivel de riesgo, filtros y la explicación de cada puntaje |
 | Plan por zona | Medida, orden de intervención, justificación y simulación |
+| Centro comunitario | Prueba de alertas de lluvia y avisos familiares, ficha imprimible, comparación referencial de costos y asignación de visitas |
 | Lista priorizada | Inmuebles ordenados por puntaje, con filtros |
 | Indicadores y metas | Inmuebles y personas por nivel, población vulnerable y antes y después del plan |
 | Modelo y calidad | Cómo se calcula el riesgo y qué datos faltan o no cuadran |
 
-Las pantallas de visitas, carga masiva y funcionario de campo no están hechas. Sus rutas existen en el servidor y se pueden probar en `http://localhost:8000/docs`.
+**Panel del funcionario de campo (rol `campo`).** Muestra las visitas asignadas, permite iniciar y completar cada visita desde el celular y registrar condiciones de la vivienda y los hogares. El servidor solo entrega datos de las visitas asignadas a ese usuario.
+
+Las lecturas de lluvia y los avisos multicanal del Centro comunitario son simulaciones locales: no hay sensor ni proveedor de mensajería conectado y no se envían comunicaciones reales. La simulación de avisos solo cuenta hogares que aceptaron notificaciones; el servidor entrega al panel únicamente el total consentido por zona. Los costos son estimaciones editables para demostración, no presupuestos oficiales. La carga masiva aún no tiene pantalla.
 
 ## Requisitos
 
@@ -73,7 +76,7 @@ No se incluyen usuarios ni contraseñas: cada instalación crea los suyos.
 - En desarrollo, Vite envía las peticiones a `/api` hacia `http://127.0.0.1:8000` (ver `vite.config.ts`). Para usar otra dirección se define `VITE_API_URL`. Las variables `VITE_` se ven desde el navegador, así que nunca llevan claves.
 - La sesión es un JWT en una cookie HttpOnly. El navegador guarda solo el nombre, el usuario y el rol para mostrarlos.
 - El servidor revisa el rol en cada petición. Ocultar un dato en la pantalla no lo protege.
-- El frontend no lleva datos de inmuebles ni de hogares.
+- El frontend no incluye datos de inmuebles ni hogares embebidos; obtiene del servidor únicamente la información necesaria según el rol autenticado.
 
 ## Tecnologías
 
@@ -88,6 +91,7 @@ src/
 │   ├── auth/            Ingreso y sesión
 │   ├── dashboard/       Encabezado, menú y pie
 │   ├── funcionario/     Panel de la oficina
+│   ├── visitas/         Asignación y registro de visitas de campo
 │   ├── planificacion/   Plan por zona
 │   └── mapa3d/          Carga de MapLibre
 ├── services/api.ts      Conexión con la API
