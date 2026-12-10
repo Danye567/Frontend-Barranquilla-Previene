@@ -29,7 +29,7 @@ function Detalle({ d, i, onFicha }: { d: Datos; i: Inmueble | undefined; onFicha
     {i.m && <><h3>Medida definida para la zona</h3><p><span className="fn-pill">{MED[i.m][0]}</span> {z?.justificacion ?? MED[i.m][1]}</p>{(i.m === 'mitigar' || i.m === 'reubicar') && <p className="pub-muted">La medida de zona no confirma una selección individual; las obras o reubicaciones se limitan a inmuebles críticos que cumplan los criterios técnicos.{i.n !== 'critico' && ` Este inmueble tiene nivel ${NIV[i.n][0]} y no está priorizado para esa intervención.`}</p>}</>}
     <p>{i.per} persona(s) en {i.hog} hogar(es): {i.men} menor(es) de 5 · {i.may} mayor(es) · {i.dis} con discapacidad</p>
     {i.nuevo && <span className="fn-pill w">Construcción sin visita técnica</span>} {i.est && <span className="fn-pill w">Puntaje incompleto: falta un dato</span>}
-    <p style={{ marginTop: 10 }}><button type="button" className="fn-btn" onClick={() => onFicha(i.id)}>Ficha para la familia (imprimible)</button></p>
+    <p style={{ marginTop: 10 }}><button type="button" className="fn-btn" onClick={() => onFicha(i.id)}>Imprimir ficha</button></p>
   </div>
 }
 
@@ -45,7 +45,7 @@ export default function VistaMapa({ d, f, setF, lista, sel, setSel, ficha }: Ctx
         <p className="pub-muted fn-cnt" aria-live="polite">{fmt(lista.length)} inmuebles · {fmt(personas)} personas con los filtros actuales. En pantallas táctiles use dos dedos para mover el mapa.</p></div>
       <div className="pub-side">{nivel && f.niv.length === 1 && f.niv[0] === nivel
         ? <NivelInfo d={d} nivel={nivel} onCerrar={() => setNivel(null)} />
-        : <Detalle d={d} i={d.inmuebles.find(i => i.id === sel)} onFicha={ficha} />}</div>
+        : <Detalle d={d} i={lista.find(i => i.id === sel)} onFicha={ficha} />}</div>
     </div>
   </>
 }

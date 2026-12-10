@@ -43,6 +43,7 @@
 /* Mismo aspecto que las listas de los demás filtros. */
 .fn-filtros .fn-buscar input{appearance:none;font:inherit;font-size:13px;padding:6px 8px 6px 32px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);box-sizing:border-box}
 .fn-sugerencias{position:absolute;top:calc(100% + 4px);right:0;z-index:20;width:max(100%,290px);margin:0;padding:4px;list-style:none;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #0b2f5c2e;max-height:300px;overflow:auto}
+.fn-sugerencias.fn-sin-resultado{padding:10px 12px;font-size:13px;color:var(--muted)}
 .fn-sugerencias li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 8px;border-radius:6px;font-size:13px;color:var(--ink);cursor:pointer}
 .fn-sugerencias li:hover,.fn-sugerencias li[aria-selected=true]{background:#eef3f8}
 .fn-sugerencias li small{font-size:11px;color:var(--muted);white-space:nowrap}

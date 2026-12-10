@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import Banner from './Banner'
 import MapaZonas from './MapaZonas'
+import QueHacer from './QueHacer'
 import AlertasLluvia from '../alertas/AlertasLluvia'
 import { usePublico } from './datos'
 import type { Amenaza, Barrio, DatosPublicos, MedidaZona } from './datos'
@@ -54,7 +55,7 @@ export function VistaBarrios({ d }: { d: DatosPublicos }) {
 }
 
 function VistaQueHacer() {
-  return <div className="pub-two">{(Object.keys(QUEHACER) as Amenaza[]).map(t => <div className="pub-card" key={t}><h2>{TIPO[t]}</h2><ul>{QUEHACER[t].map(x => <li key={x}>{x}</li>)}</ul></div>)}</div>
+  return <QueHacer temas={(Object.keys(QUEHACER) as Amenaza[]).map(t => ({ clave: t, titulo: TIPO[t], pasos: QUEHACER[t] }))} />
 }
 
 function VistaInicio({ d }: { d: DatosPublicos | null }) {

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import PublicoPanel from '../publico/PublicoPanel'
 import { useDatos } from './datos'
-import { LIMPIO, sinTildes } from './vistas/contexto'
+import { cumple, LIMPIO, sinTildes } from './vistas/contexto'
 import type { Ctx, Filtros } from './vistas/contexto'
 import VistaMapa from './vistas/MapaDetalle'
 import VistaLista from './vistas/ListaPriorizada'
@@ -21,7 +21,7 @@ export default function FuncionarioPanel({ tab }: { tab: string }) {
   const [sel, setSel] = useState<string | null>(null)
   const [fichaId, setFichaId] = useState<string | null>(null)
   // Búsqueda por código, dirección o barrio, sin distinguir mayúsculas ni tildes.
-  const lista = useMemo(() => (d?.inmuebles ?? []).filter(i => (!f.q || sinTildes(`${i.id} ${i.dir} ${i.b}`).includes(sinTildes(f.q.trim()))) && f.niv.includes(i.n) && (!f.loc || i.loc === f.loc) && (!f.barrio || i.b === f.barrio) && (!f.zona || i.z === f.zona) && (!f.tipo || i.t === f.tipo) && (!f.medida || i.m === f.medida)), [d, f])
+  const lista = useMemo(() => (d?.inmuebles ?? []).filter(i => (!f.q || sinTildes(`${i.id} ${i.dir} ${i.b}`).includes(sinTildes(f.q.trim()))) && cumple(i, f)), [d, f])
   useEffect(() => { window.scrollTo(0, 0) }, [tab])
   // "Limpiar filtros" también cierra el detalle del inmueble elegido.
   useEffect(() => { setSel(null) }, [f.reinicio])

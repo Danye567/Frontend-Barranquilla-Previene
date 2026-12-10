@@ -49,6 +49,7 @@ export default function Buscador({ id, etiqueta, ejemplo, clase = '', inmuebles,
       <input id={id} type="search" autoComplete="off" role="combobox" aria-expanded={opciones.length > 0} aria-controls={`${id}-sugerencias`} aria-activedescendant={opciones[activa] ? `${id}-sugerencia-${activa}` : undefined}
         value={valor} placeholder={ejemplo} onKeyDown={teclas} onBlur={() => setAbierto(false)}
         onChange={e => { onCambio(e.target.value, []); setAbierto(true); setActiva(-1) }} />
+      {abierto && valor.trim() !== '' && opciones.length === 0 && <p role="status" className="fn-sugerencias fn-sin-resultado">No se ha encontrado el resultado</p>}
       {opciones.length > 0 && <ul id={`${id}-sugerencias`} role="listbox" className="fn-sugerencias">{opciones.map((o, n) =>
         // onMouseDown evita que la casilla pierda el foco antes de registrar el clic.
         <li key={o.texto + o.detalle} id={`${id}-sugerencia-${n}`} role="option" aria-selected={n === activa} onMouseDown={e => e.preventDefault()} onClick={() => elegir(o)}><b>{o.texto}</b><small>{o.detalle}</small></li>)}</ul>}
