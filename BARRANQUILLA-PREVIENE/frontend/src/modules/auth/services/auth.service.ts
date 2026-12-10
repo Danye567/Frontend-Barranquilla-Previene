@@ -1,4 +1,5 @@
 import { enviar, obtener } from '../../../services/api'
+import { olvidarDatos } from '../../funcionario/datos'
 import type { Rol, SesionUsuario, UsuarioSesion } from '../types/auth.types'
 
 export const ETIQUETA_ROL: Record<Rol, string> = { oficina: 'Funcionario de oficina', campo: 'Funcionario de campo' }
@@ -37,5 +38,5 @@ export async function verificarSesion(): Promise<SesionUsuario> {
 }
 
 export async function cerrarSesion(): Promise<void> {
-  try { await enviar('/logout') } finally { borrarSesion() }
+  try { await enviar('/logout') } finally { borrarSesion(); olvidarDatos() }
 }

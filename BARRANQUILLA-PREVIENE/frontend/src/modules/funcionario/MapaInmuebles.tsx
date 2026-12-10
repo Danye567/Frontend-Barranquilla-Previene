@@ -1,19 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Map as MapLibreMap, LngLatBoundsLike, MapMouseEvent } from 'maplibre-gl'
-import datos from './data/funcionario.json'
 import { NIV, NIVS } from '../publico/niveles'
 import { cargarMapLibre } from '../mapa3d/maplibre'
-import type { Inmueble } from './datos'
+import type { Inmueble, ZonaGeo } from './datos'
 
-type Feature = { type: 'Feature'; properties: { id_zona: string; nivel_amenaza: 'alta' | 'media' | null; elemento: 'zona' | 'cauce' }; geometry: { type: string; coordinates: unknown } }
-const FEATURES = (datos.zonas_geo as unknown as { features: Feature[] }).features
 
 type Bounds = [number, number, number, number]
 function recorrer(c: unknown, fn: (x: number, y: number) => void): void {
   const a = c as unknown[]
   if (typeof a[0] === 'number') fn(a[0] as number, a[1] as number); else a.forEach(x => recorrer(x, fn))
 }
-function limites(id?: string): LngLatBoundsLike {
+function limites(FEATURES: ZonaGeo[], id?: string): LngLatBoundsLike {
   let b: Bounds = [1e9, 1e9, -1e9, -1e9]
   FEATURES.filter(f => !id || f.properties.id_zona === id).forEach(f => recorrer(f.geometry.coordinates, (x, y) => { b = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)] }))
   return [[b[0], b[1]], [b[2], b[3]]]
@@ -26,9 +23,9 @@ const puntosGeo = (l: Inmueble[]) => ({
 const VISTA_3D = { pitch: 45, bearing: -15 }
 const AJUSTE = { padding: 60, maxZoom: 16, duration: 600, ...VISTA_3D }
 
-type Props = { puntos: Inmueble[]; zona: string; seleccionado: string | null; onPunto: (id: string) => void; onZona: (id: string) => void }
+type Props = { zonas: ZonaGeo[]; puntos: Inmueble[]; zona: string; seleccionado: string | null; onPunto: (id: string) => void; onZona: (id: string) => void }
 
-export default function MapaInmuebles({ puntos, zona, seleccionado, onPunto, onZona }: Props) {
+export default function MapaInmuebles({ zonas, puntos, zona, seleccionado, onPunto, onZona }: Props) {
   const contenedor = useRef<HTMLDivElement>(null)
   const mapa = useRef<MapLibreMap | null>(null)
   const listo = useRef(false)
@@ -40,14 +37,14 @@ export default function MapaInmuebles({ puntos, zona, seleccionado, onPunto, onZ
     let cancelado = false
     cargarMapLibre().then(maplibregl => {
       if (cancelado || !contenedor.current) return
-      const m = new maplibregl.Map({ container: contenedor.current, style: 'https://tiles.openfreemap.org/styles/liberty', bounds: limites(), fitBoundsOptions: { padding: 50, maxZoom: 16 }, ...VISTA_3D, cooperativeGestures: true })
+      const m = new maplibregl.Map({ container: contenedor.current, style: 'https://tiles.openfreemap.org/styles/liberty', bounds: limites(zonas), fitBoundsOptions: { padding: 50, maxZoom: 16 }, ...VISTA_3D, cooperativeGestures: true })
       m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }))
       m.on('load', () => {
         const e = estado.current
         m.addSource('satelite', { type: 'raster', tileSize: 256, maxzoom: 19, tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], attribution: 'Imágenes © Esri, Maxar, Earthstar Geographics y comunidad GIS' })
         const primera = m.getStyle().layers.find(l => l.type === 'symbol')?.id
         m.addLayer({ id: 'satelite', type: 'raster', source: 'satelite', layout: { visibility: e.satelite ? 'visible' : 'none' } }, primera)
-        m.addSource('zonas', { type: 'geojson', data: { type: 'FeatureCollection', features: FEATURES } as never })
+        m.addSource('zonas', { type: 'geojson', data: { type: 'FeatureCollection', features: zonas } as never })
         const zonaF = ['==', ['get', 'elemento'], 'zona']
         const alta = ['==', ['get', 'nivel_amenaza'], 'alta']
         m.addLayer({ id: 'zonas-fill', type: 'fill', source: 'zonas', filter: zonaF as never, paint: { 'fill-color': ['case', alta, '#b3261e', '#e0b400'] as never, 'fill-opacity': ['case', alta, 0.22, 0.14] as never } })
@@ -70,7 +67,7 @@ export default function MapaInmuebles({ puntos, zona, seleccionado, onPunto, onZ
           m.on('mouseleave', capa, () => { m.getCanvas().style.cursor = '' })
         }
         listo.current = true
-        if (e.zona) m.fitBounds(limites(e.zona), AJUSTE)
+        if (e.zona) m.fitBounds(limites(zonas, e.zona), AJUSTE)
       })
       mapa.current = m
     })
@@ -82,7 +79,7 @@ export default function MapaInmuebles({ puntos, zona, seleccionado, onPunto, onZ
   useEffect(() => {
     const m = mapa.current; if (!m || !listo.current) return
     m.setFilter('zonas-sel', ['==', ['get', 'id_zona'], zona])
-    m.fitBounds(limites(zona || undefined), AJUSTE)
+    m.fitBounds(limites(zonas, zona || undefined), AJUSTE)
   }, [zona])
   useEffect(() => {
     const m = mapa.current; if (!m || !listo.current) return
@@ -94,7 +91,7 @@ export default function MapaInmuebles({ puntos, zona, seleccionado, onPunto, onZ
   return <div className="pub-map fn-map">
     <div className="pub-map-canvas" ref={contenedor} role="img" aria-label="Mapa de inmuebles por nivel de riesgo" />
     <div className="pub-map-top">
-      <button type="button" className="pub-map-btn" onClick={() => { if (zona) onZona(''); else mapa.current?.fitBounds(limites(), AJUSTE) }}>Ver toda la ciudad<span className="pub-map-corto">Ciudad</span></button>
+      <button type="button" className="pub-map-btn" onClick={() => { if (zona) onZona(''); else mapa.current?.fitBounds(limites(zonas), AJUSTE) }}>Ver toda la ciudad<span className="pub-map-corto">Ciudad</span></button>
       <button type="button" className="pub-map-btn" aria-pressed={satelite} onClick={() => setSatelite(v => !v)}>{satelite ? 'Mapa' : 'Satélite'}</button>
     </div>
     <div className="pub-legend">

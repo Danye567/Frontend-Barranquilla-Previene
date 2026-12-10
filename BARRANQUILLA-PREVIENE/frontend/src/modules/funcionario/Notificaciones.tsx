@@ -1,27 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Bell } from 'lucide-react'
-import { DATA, ZONA_PLAN, fmt } from './datos'
+import { fmt, useDatos } from './datos'
+import type { Datos } from './datos'
 import './notificaciones.css'
 
 type Aviso = { id: string; nivel: 'rojo' | 'naranja' | 'azul'; texto: string; detalle: string; href: string }
 const CLAVE = 'bp_notif_leidas'
 const leerLeidas = (): string[] => { try { const v = JSON.parse(localStorage.getItem(CLAVE) ?? '[]'); return Array.isArray(v) ? v : [] } catch { return [] } }
 
-// Avisos que se derivan de los datos del panel (alertas de lluvia, riesgo crítico y visitas pendientes).
-function construirAvisos(): Aviso[] {
-  const out: Aviso[] = []
-  for (const r of DATA.alertas.resumen.filter(x => x.horas_sobre_umbral > 0).sort((a, b) => b.max_mm_h - a.max_mm_h)) {
-    out.push({ id: `lluvia-${r.id_zona}-${r.horas_sobre_umbral}`, nivel: 'naranja', texto: `Lluvia sobre el umbral en ${r.id_zona} · ${ZONA_PLAN[r.id_zona]?.nombre_zona ?? ''}`, detalle: `${r.horas_sobre_umbral} h por encima de ${r.umbral_mm_h} mm/h (máx. ${r.max_mm_h} mm/h)`, href: '#alertas-envio' })
-  }
-  const crit = DATA.kpi.por_nivel_inmuebles.critico
-  out.unshift({ id: `critico-${crit}`, nivel: 'rojo', texto: `${crit} inmuebles en riesgo crítico`, detalle: `${fmt(DATA.kpi.criticos_personas)} personas, ${DATA.kpi.criticos_menores5} menores de 5 años`, href: '#mapa-detalle' })
-  const sv = DATA.calidad.construcciones_2026_sin_visita as number
-  out.push({ id: `sinvisita-${sv}`, nivel: 'azul', texto: `${sv} construcciones de 2026 sin visita técnica`, detalle: 'Pendientes de visita y control de ocupación', href: '#lista-priorizada' })
+// Avisos que se derivan de los datos del servidor: riesgo crítico, datos faltantes y construcciones sin visita.
+function construirAvisos(d: Datos | null): Aviso[] {
+  if (!d) return []
+  const c = d.porNivel.critico, out: Aviso[] = []
+  out.push({ id: `critico-${c.inmuebles}`, nivel: 'rojo', texto: `${c.inmuebles} inmuebles en riesgo crítico`, detalle: `${fmt(c.personas)} personas, ${c.menores_5} menores de 5 años`, href: '#mapa-detalle' })
+  const faltan = d.alertasPorTipo.dato_faltante ?? 0
+  if (faltan) out.push({ id: `faltante-${faltan}`, nivel: 'naranja', texto: `${faltan} alertas por datos faltantes`, detalle: 'Requieren visita de verificación', href: '#modelo-calidad' })
+  const sv = d.alertasPorTipo.construccion_sin_visita ?? 0
+  if (sv) out.push({ id: `sinvisita-${sv}`, nivel: 'azul', texto: `${sv} construcciones sin visita técnica`, detalle: 'Pendientes de visita y control de ocupación', href: '#lista-priorizada' })
   return out
 }
 
 export default function Notificaciones() {
-  const avisos = useMemo(() => construirAvisos(), [])
+  const { datos } = useDatos()
+  const avisos = useMemo(() => construirAvisos(datos), [datos])
   const [abierto, setAbierto] = useState(false)
   const [leidas, setLeidas] = useState<string[]>(leerLeidas)
   const caja = useRef<HTMLDivElement>(null)

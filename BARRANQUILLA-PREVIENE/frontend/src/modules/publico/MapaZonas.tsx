@@ -1,17 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Map as MapLibreMap, LngLatBoundsLike, MapMouseEvent } from 'maplibre-gl'
-import datos from './data/publico.json'
-import { NIV, NIVS } from './niveles'
-import type { Nivel } from './niveles'
 import { cargarMapLibre } from '../mapa3d/maplibre'
-
-type Feature = { type: 'Feature'; properties: Record<string, unknown> & { id_zona: string; nivel_amenaza: 'alta' | 'media' | null; elemento: 'zona' | 'cauce' }; geometry: { type: string; coordinates: unknown } }
-
-const nivelZona: Record<string, Nivel> = Object.fromEntries((datos.zonas as { id_zona: string; nivel_zona: Nivel }[]).map(z => [z.id_zona, z.nivel_zona]))
-const FEATURES: Feature[] = (datos.zonas_geo as unknown as { features: Feature[] }).features.map(f => ({
-  ...f,
-  properties: { ...f.properties, color: NIV[nivelZona[f.properties.id_zona]]?.[1] ?? '#787878' },
-}))
+import type { FeatureZona } from './datos'
 
 type Bounds = [number, number, number, number]
 const unir = (b: Bounds, x: number, y: number): Bounds => [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)]
@@ -19,7 +9,7 @@ function recorrer(c: unknown, fn: (x: number, y: number) => void): void {
   const a = c as unknown[]
   if (typeof a[0] === 'number') fn(a[0] as number, a[1] as number); else a.forEach(x => recorrer(x, fn))
 }
-function limites(id?: string): LngLatBoundsLike {
+function limites(FEATURES: FeatureZona[], id?: string): LngLatBoundsLike {
   let b: Bounds = [1e9, 1e9, -1e9, -1e9]
   FEATURES.filter(f => !id || f.properties.id_zona === id).forEach(f => recorrer(f.geometry.coordinates, (x, y) => { b = unir(b, x, y) }))
   return [[b[0], b[1]], [b[2], b[3]]]
@@ -29,7 +19,7 @@ function limites(id?: string): LngLatBoundsLike {
 const VISTA_3D = { pitch: 60, bearing: -20 }
 const AJUSTE = { padding: 60, maxZoom: 16, duration: 600, ...VISTA_3D }
 
-export default function MapaZonas({ selected, onSelect }: { selected: string | null; onSelect: (id: string) => void }) {
+export default function MapaZonas({ features, selected, onSelect }: { features: FeatureZona[]; selected: string | null; onSelect: (id: string) => void }) {
   const contenedor = useRef<HTMLDivElement>(null)
   const mapa = useRef<MapLibreMap | null>(null)
   const listo = useRef(false)
@@ -42,7 +32,7 @@ export default function MapaZonas({ selected, onSelect }: { selected: string | n
   const aplicar = (id: string | null) => {
     const m = mapa.current; if (!m || !listo.current) return
     m.setFilter('zonas-sel', ['==', ['get', 'id_zona'], id ?? ''])
-    m.fitBounds(limites(id ?? undefined), AJUSTE)
+    m.fitBounds(limites(features, id ?? undefined), AJUSTE)
   }
 
   useEffect(() => {
@@ -52,7 +42,7 @@ export default function MapaZonas({ selected, onSelect }: { selected: string | n
       const m = new maplibregl.Map({
         container: contenedor.current,
         style: 'https://tiles.openfreemap.org/styles/liberty',
-        bounds: limites(),
+        bounds: limites(features),
         fitBoundsOptions: { padding: 50, maxZoom: 16 },
         ...VISTA_3D,
         cooperativeGestures: true, // en pantallas táctiles no bloquea el scroll de la página
@@ -63,10 +53,10 @@ export default function MapaZonas({ selected, onSelect }: { selected: string | n
         m.addSource('satelite', { type: 'raster', tileSize: 256, maxzoom: 19, tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'], attribution: 'Imágenes © Esri, Maxar, Earthstar Geographics y comunidad GIS' })
         const primeraEtiqueta = m.getStyle().layers.find(l => l.type === 'symbol')?.id
         m.addLayer({ id: 'satelite', type: 'raster', source: 'satelite', layout: { visibility: sateliteRef.current ? 'visible' : 'none' } }, primeraEtiqueta)
-        m.addSource('zonas', { type: 'geojson', data: { type: 'FeatureCollection', features: FEATURES } as never })
+        m.addSource('zonas', { type: 'geojson', data: { type: 'FeatureCollection', features } as never })
         const zona = ['==', ['get', 'elemento'], 'zona']
         const alta = ['==', ['get', 'nivel_amenaza'], 'alta']
-        m.addLayer({ id: 'zonas-fill', type: 'fill', source: 'zonas', filter: zona as never, paint: { 'fill-color': ['get', 'color'], 'fill-opacity': ['case', alta, 0.55, 0.3] as never } })
+        m.addLayer({ id: 'zonas-fill', type: 'fill', source: 'zonas', filter: zona as never, paint: { 'fill-color': ['case', alta, '#b3261e', '#e0b400'] as never, 'fill-opacity': ['case', alta, 0.55, 0.3] as never } })
         m.addLayer({ id: 'zonas-borde-alta', type: 'line', source: 'zonas', filter: ['all', zona, alta] as never, paint: { 'line-color': '#b3261e', 'line-width': 2 } })
         m.addLayer({ id: 'zonas-borde-media', type: 'line', source: 'zonas', filter: ['all', zona, ['!', alta]] as never, paint: { 'line-color': '#a98a00', 'line-width': 2, 'line-dasharray': [3, 2] } })
         m.addLayer({ id: 'cauces', type: 'line', source: 'zonas', filter: ['==', ['get', 'elemento'], 'cauce'], layout: { 'line-cap': 'round' }, paint: { 'line-color': '#2a7fc1', 'line-width': 3 } })
@@ -96,11 +86,12 @@ export default function MapaZonas({ selected, onSelect }: { selected: string | n
   return <div className="pub-map">
     <div className="pub-map-canvas" ref={contenedor} role="img" aria-label="Mapa de zonas de amenaza de Barranquilla" />
     <div className="pub-map-top">
-      <button type="button" className="pub-map-btn" onClick={() => { if (selected) onSelect(''); else mapa.current?.fitBounds(limites(), AJUSTE) }}>Ver toda la ciudad<span className="pub-map-corto">Ciudad</span></button>
+      <button type="button" className="pub-map-btn" onClick={() => { if (selected) onSelect(''); else mapa.current?.fitBounds(limites(features), AJUSTE) }}>Ver toda la ciudad<span className="pub-map-corto">Ciudad</span></button>
       <button type="button" className="pub-map-btn" aria-pressed={satelite} onClick={() => setSatelite(v => !v)}>{satelite ? 'Mapa' : 'Satélite'}</button>
     </div>
     <div className="pub-legend">
-      {NIVS.map(n => <span key={n}><em style={{ background: NIV[n][1], opacity: 0.6 }} />Zona: {NIV[n][0]}</span>)}
+      <span><em style={{ background: 'rgba(179,38,30,.55)' }} />Amenaza alta</span>
+      <span><em style={{ background: 'rgba(224,180,0,.3)' }} />Amenaza media</span>
       <span><s />Cauce</span>
     </div>
   </div>
