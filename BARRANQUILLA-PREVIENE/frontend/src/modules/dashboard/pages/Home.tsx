@@ -9,6 +9,9 @@ import { publicNav } from '../../publico/nav'
 const Notificaciones = lazy(() => import('../../funcionario/Notificaciones'))
 const FuncionarioPanel = lazy(() => import('../../funcionario/FuncionarioPanel'))
 import { funcionarioNav } from '../../funcionario/nav'
+import { useAuth } from '../../../shared/hooks/useAuth'
+import { ETIQUETA_ROL, leerSesion } from '../../auth/services/auth.service'
+import PlanPorZona from '../../planificacion/pages/PlanPorZona'
 
 type IconName = 'home' | 'map' | 'upload' | 'visits' | 'plan' | 'chart' | 'alerts' | 'reports' | 'settings' | 'bell' | 'chevron' | 'arrow' | 'pin' | 'plus' | 'minus' | 'locate' | 'expand' | 'users' | 'warning' | 'check' | 'clipboard' | 'zap' | 'menu' | 'close' | 'login' | 'logout'
 const icons: Record<IconName, LucideIcon> = { home: House, map: MapIcon, upload: FileUp, visits: HousePlus, plan: ShieldCheck, chart: ChartNoAxesColumn, alerts: Bell, reports: FileText, settings: Settings, bell: Bell, chevron: ChevronRight, arrow: ArrowRight, pin: MapPin, plus: Plus, minus: Minus, locate: LocateFixed, expand: Expand, users: UsersRound, warning: TriangleAlert, check: CheckCircle2, clipboard: ClipboardCheck, zap: Zap, menu: Menu, close: X, login: LogIn, logout: LogOut }
@@ -29,14 +32,11 @@ const visits = [
   ['María López', 'Barrio La Manga', 'Completada', 'Hoy, 10:24 a. m.', 'green'], ['Carlos Gómez', 'Barrio Abajo', 'En proceso', 'Hoy, 09:15 a. m.', 'blue'], ['Ana Torres', 'Barrio Las Flores', 'Pendiente', 'Hoy, 08:47 a. m.', 'yellow'],
 ]
 const FUNC_TABS = funcionarioNav.filter(i => i.href !== '#inicio').map(i => i.href.slice(1)).concat(publicNav.map(i => i.href.slice(1)).filter(h => h !== 'alertas-lluvia' && h !== 'mapa-zonas' && h !== 'inicio'))
-type Usuario = { nombre: string; rol: string }
-// Sesión: se lee de localStorage ("bp_usuario" = {"nombre":"...","rol":"..."}) hasta que exista el login real.
-function leerUsuario(): Usuario | null {
-  try { const u = JSON.parse(localStorage.getItem('bp_usuario') ?? 'null'); return u && typeof u.nombre === 'string' && typeof u.rol === 'string' ? u : null } catch { return null }
-}
 export default function Home() {
-  const [sidebarOpen, setSidebarOpen] = useState(false); const [usuario] = useState<Usuario | null>(leerUsuario)
-  const [activeHref, setActiveHref] = useState(() => window.location.hash || (leerUsuario() ? '#mapa-detalle' : '#inicio'))
+  const [sidebarOpen, setSidebarOpen] = useState(false); const { sesion, salir } = useAuth()
+  // El panel de oficina solo se muestra al rol oficina; el servidor también lo exige en cada ruta.
+  const usuario = sesion?.rol === 'oficina' ? sesion : null
+  const [activeHref, setActiveHref] = useState(() => window.location.hash || (leerSesion()?.rol === 'oficina' ? '#mapa-detalle' : '#inicio'))
   useEffect(() => {
     const syncActiveHref = () => setActiveHref(window.location.hash || '#inicio')
     window.addEventListener('hashchange', syncActiveHref)
@@ -54,11 +54,11 @@ export default function Home() {
     <div className="dashboard-main">
       <header className="topbar"><button className="menu-toggle" aria-label="Abrir menú" onClick={() => setSidebarOpen(true)}><Icon name="menu" /></button>
         <a className="topbar-brand" href="#inicio"><img className="topbar-logo" src="/images/barranquilla-previene-logo.svg" alt="Barranquilla previene" /><span className="brand-divider" /><span className="brand-tagline">Gestión del Riesgo para una ciudad más segura</span></a>
-        <div className="topbar-actions">{usuario && <Suspense fallback={null}><Notificaciones /></Suspense>}{usuario ? <><div className="user-profile"><img src="/images/avatar.svg" alt="" /><span><strong>{usuario.nombre}</strong><small>{usuario.rol}</small></span></div><button type="button" className="logout-button" aria-label="Cerrar sesión" title="Cerrar sesión" onClick={() => { localStorage.removeItem('bp_usuario'); window.location.hash = ''; window.location.reload() }}><Icon name="logout" size={14} /><span>Salir</span></button></> : <Link className="login-button" to="/login" aria-label="Iniciar sesión para funcionarios" title="Iniciar sesión para funcionarios"><Icon name="login" size={14} /><span>Iniciar sesión</span></Link>}</div>
+        <div className="topbar-actions">{usuario && <Suspense fallback={null}><Notificaciones /></Suspense>}{usuario ? <><div className="user-profile"><img src="/images/avatar.svg" alt="" /><span><strong>{usuario.nombre}</strong><small>{ETIQUETA_ROL[usuario.rol]}</small></span></div><button type="button" className="logout-button" aria-label="Cerrar sesión" title="Cerrar sesión" onClick={() => { void salir().finally(() => { window.location.hash = '' }) }}><Icon name="logout" size={14} /><span>Salir</span></button></> : <Link className="login-button" to="/login" aria-label="Iniciar sesión para funcionarios" title="Iniciar sesión para funcionarios"><Icon name="login" size={14} /><span>Iniciar sesión</span></Link>}</div>
       </header>
       <main id="inicio" className="dashboard-content">
         <h1 className="visually-hidden">Barranquilla Previene: gestión del riesgo para una ciudad más segura</h1>
-        {usuario && FUNC_TABS.includes(current.slice(1)) ? <Suspense fallback={<p role="status">Cargando panel…</p>}><FuncionarioPanel tab={current.slice(1)} /></Suspense> : usuario ? <>
+        {usuario && current === '#plan-zona' ? <PlanPorZona /> : usuario && FUNC_TABS.includes(current.slice(1)) ? <Suspense fallback={<p role="status">Cargando panel…</p>}><FuncionarioPanel tab={current.slice(1)} /></Suspense> : usuario ? <>
         <section className="overview-grid" aria-label="Resumen operativo y métricas principales">
           <Banner href="#mapa-detalle" etiqueta="Explorar el mapa de riesgos" />
           <div className="indicator-list" id="indicadores">{indicators.map(item => <a key={item.value} href="#alertas-panel" className="indicator-card"><span className={`indicator-icon ${item.color}`}><Icon name={item.icon} size={20} /></span><span className="indicator-copy"><strong className={item.color}>{item.value}</strong><small>{item.text}</small></span><Icon name="chevron" size={16} /></a>)}</div>
