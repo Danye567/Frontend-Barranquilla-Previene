@@ -5,6 +5,7 @@ import { MED, TIPO } from '../datos'
 import type { Datos, Inmueble, Medida } from '../datos'
 import Buscador, { sugerirInmuebles } from './Buscador'
 import Lista from './Lista'
+import BarriosModal from './BarriosModal'
 import { LIMPIO } from './contexto'
 import type { Filtros } from './contexto'
 
@@ -50,6 +51,7 @@ export default function FiltrosUI({ d, f, setF, onNivel, onInmueble }: { d: Dato
       <Buscador id="buscar-inmueble" etiqueta="Buscar inmueble" ejemplo="Código, dirección o barrio" inmuebles={d.inmuebles} sugerir={sugerirInmuebles} valor={f.q} onCambio={(q, foco) => { setF({ ...f, q, foco }); if (foco.length === 1) onInmueble?.(foco[0]) }} />
     </div>
     <div className="fn-chips">{NIVS.map(n => <button type="button" key={n} className={`fn-chip n-${n} ${elegido === n ? 'on' : ''}`} aria-pressed={elegido === n} onClick={() => alternar(n)}>{NIV[n][0]}</button>)}
-      <button type="button" className="fn-chip" onClick={() => { setF({ ...LIMPIO, niv: [...NIVS], reinicio: f.reinicio + 1 }); onNivel?.(null) }}>Limpiar filtros</button></div>
+      <button type="button" className="fn-chip" onClick={() => { setF({ ...LIMPIO, niv: [...NIVS], reinicio: f.reinicio + 1 }); onNivel?.(null) }}>Limpiar filtros</button>
+      <BarriosModal /></div>
   </div>
 }

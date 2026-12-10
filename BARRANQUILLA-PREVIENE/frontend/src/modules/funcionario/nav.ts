@@ -6,6 +6,5 @@ export const funcionarioNav = [
   { label: 'Indicadores y metas', href: '#indicadores-metas', icon: 'chart' as const },
   { label: 'Alertas de lluvia', href: '#alertas-envio', icon: 'alerts' as const },
   { label: 'Modelo y calidad', href: '#modelo-calidad', icon: 'settings' as const },
-  { label: 'Barrios', href: '#barrios', icon: 'pin' as const },
   { label: '¿Qué hacer?', href: '#que-hacer', icon: 'clipboard' as const },
 ]

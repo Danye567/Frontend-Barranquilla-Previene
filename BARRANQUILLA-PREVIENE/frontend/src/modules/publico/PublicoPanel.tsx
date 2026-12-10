@@ -41,7 +41,7 @@ function VistaMapa({ d }: { d: DatosPublicos }) {
   </>
 }
 
-function VistaBarrios({ d }: { d: DatosPublicos }) {
+export function VistaBarrios({ d }: { d: DatosPublicos }) {
   const [q, setQ] = useState('')
   const filas = useMemo(() => d.barrios.filter((b: Barrio) => b.barrio.toLowerCase().includes(q.toLowerCase())).sort((a, b) => (b.pct_alto_o_critico ?? -1) - (a.pct_alto_o_critico ?? -1)), [d, q])
   return <div className="pub-card"><h2>Riesgo por barrio</h2>

@@ -1,0 +1,6 @@
+/* El botón va en la esquina inferior derecha del recuadro de filtros, en la fila de los niveles. */
+.fn-barrios-boton{display:inline-flex;margin-left:auto;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 14px;font:inherit;font-size:13px;font-weight:600;white-space:nowrap;color:#fff;background:#082B59;border:0;border-radius:9px;cursor:pointer;transition:background .15s}
+.fn-barrios-boton:hover{background:#0756B9}
+.fn-modal.fn-barrios{width:min(920px,calc(100vw - 24px))}
+.fn-barrios .pub-card{border:0;padding:0;margin:0;box-shadow:none}
+.fn-barrios h2{margin:0 36px 12px 0}
