@@ -149,3 +149,4 @@ export const QUEHACER: Record<Amenaza, string[]> = {
   incendio_forestal: ['No haga quemas ni arroje colillas o vidrios en lotes con vegetación.', 'Mantenga limpio el lote y el contorno de la vivienda de maleza seca.', 'Conozca la ruta de salida; evite zonas con humo.', 'Reporte focos de fuego de inmediato.', 'En emergencia llame a la línea 123 (Bomberos).'],
 }
 export const fmt = (n: number) => new Intl.NumberFormat('es-CO').format(n)
+export const fmtPuntaje = (n: number) => new Intl.NumberFormat('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n)

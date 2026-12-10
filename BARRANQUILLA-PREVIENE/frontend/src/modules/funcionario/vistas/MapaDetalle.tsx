@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import MapaInmuebles from '../MapaInmuebles'
 import { NIV } from '../../publico/niveles'
-import { MED, fmt } from '../datos'
+import { fmt, fmtPuntaje, MED } from '../datos'
 import type { Datos, Inmueble } from '../datos'
 import { Badge, Barra, Kpi } from './comunes'
 import type { Ctx } from './contexto'
@@ -9,7 +9,7 @@ import FiltrosUI from './Filtros'
 
 // Ventana "Mapa y detalle" (también es la de Inicio del panel de oficina).
 function Factores({ i }: { i: Inmueble }) {
-  const fila = (l: string, v: number | null, c: string) => <div className="fn-row" key={l}><span>{l}</span><Barra pct={(v ?? 0) * 100} color={c} /><span className="v">{v === null ? 'No aplica' : v.toFixed(2)}</span></div>
+  const fila = (l: string, v: number | null, c: string) => <div className="fn-row" key={l}><span>{l}</span><Barra pct={(v ?? 0) * 100} color={c} /><span className="v">{v === null ? 'No aplica' : v.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span></div>
   return <>{fila('Amenaza', i.A, '#2a7fc1')}{fila('Vulnerabilidad física', i.VF, '#8a5cc7')}{fila('Vulnerabilidad social', i.VS, '#c75c9b')}{fila('Exposición', i.E, '#d9680b')}</>
 }
 
@@ -17,13 +17,13 @@ function Detalle({ d, i, onFicha }: { d: Datos; i: Inmueble | undefined; onFicha
   if (!i) return <div className="pub-card"><h2>Detalle del inmueble</h2><p className="pub-muted">Haga clic en un punto del mapa o en una fila de la lista para ver por qué tiene ese puntaje y qué medida se recomienda.</p></div>
   const z = d.zonaPlan[i.z]
   return <div className="pub-card">
-    <div className="fn-head"><div className="fn-big" style={{ color: NIV[i.n][1] }}>{Math.round(i.p)}</div>
+    <div className="fn-head"><div className="fn-big" style={{ color: NIV[i.n][1] }}>{fmtPuntaje(i.p)}</div>
       <div><div><Badge n={i.n} /> <span className="pub-muted">posición #{i.pos} de {d.inmuebles.length}</span></div><b>{i.id}</b> · {i.dir}<div className="pub-muted">{i.b} · {i.loc} · {i.z} {z?.nombre_zona}</div></div></div>
     <h3>Por qué tiene este puntaje</h3>
     <p>{i.x || 'Sin explicación guardada.'}</p>
     <h3>Factores del modelo (0–1)</h3><Factores i={i} />
     <p className="pub-muted">Riesgo = Amenaza × (0,5·VF + 0,5·VS) × Exposición. Si la vulnerabilidad social no aplica, se usa solo la física.</p>
-    {i.m && <><h3>Medida de su zona</h3><p><span className="fn-pill">{MED[i.m][0]}</span> {z?.justificacion ?? MED[i.m][1]}</p></>}
+    {i.m && <><h3>Medida definida para la zona</h3><p><span className="fn-pill">{MED[i.m][0]}</span> {z?.justificacion ?? MED[i.m][1]}</p>{(i.m === 'mitigar' || i.m === 'reubicar') && <p className="pub-muted">La medida de zona no confirma una selección individual; las obras o reubicaciones se limitan a inmuebles críticos que cumplan los criterios técnicos.{i.n !== 'critico' && ` Este inmueble tiene nivel ${NIV[i.n][0]} y no está priorizado para esa intervención.`}</p>}</>}
     <p>{i.per} persona(s) en {i.hog} hogar(es): {i.men} menor(es) de 5 · {i.may} mayor(es) · {i.dis} con discapacidad</p>
     {i.nuevo && <span className="fn-pill w">Construcción sin visita técnica</span>} {i.est && <span className="fn-pill w">Puntaje incompleto: falta un dato</span>}
     <p style={{ marginTop: 10 }}><button type="button" className="fn-btn" onClick={() => onFicha(i.id)}>Ficha para la familia (imprimible)</button></p>
