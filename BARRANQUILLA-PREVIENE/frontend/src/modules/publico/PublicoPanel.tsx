@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import Banner from './Banner'
 import MapaZonas from './MapaZonas'
+import AlertasLluvia from '../alertas/AlertasLluvia'
 import { usePublico } from './datos'
 import type { Amenaza, Barrio, DatosPublicos, MedidaZona } from './datos'
 import '@fontsource/montserrat/latin-400.css'
@@ -52,11 +53,6 @@ function VistaBarrios({ d }: { d: DatosPublicos }) {
     <p className="pub-muted">Solo se muestran totales por barrio. Si un barrio tiene menos de {d.minimo} viviendas en riesgo alto o crítico, no se publica la cifra exacta.</p></div>
 }
 
-function VistaAlertas() {
-  return <div className="pub-card"><h2>Alertas de lluvia</h2>
-    <p className="pub-muted">Todavía no tenemos datos de estaciones ni de lluvia, y el sistema no inventa datos. Esta sección se activará cuando exista esa fuente. Mientras tanto, revise en "¿Qué hacer?" cómo prepararse.</p></div>
-}
-
 function VistaQueHacer() {
   return <div className="pub-two">{(Object.keys(QUEHACER) as Amenaza[]).map(t => <div className="pub-card" key={t}><h2>{TIPO[t]}</h2><ul>{QUEHACER[t].map(x => <li key={x}>{x}</li>)}</ul></div>)}</div>
 }
@@ -67,7 +63,7 @@ function VistaInicio({ d }: { d: DatosPublicos | null }) {
   const accesos = [
     ['#mapa-zonas', 'Mapa de zonas', `Mira en el mapa las ${zonas} zonas de amenaza de la ciudad y qué hacer en cada una.`],
     ['#barrios', 'Barrios', `Busca tu barrio${d ? ` entre ${d.barrios.length}` : ''} y conoce el riesgo de tu sector.`],
-    ['#alertas-lluvia', 'Alertas de lluvia', 'Cómo funcionarán las alertas cuando la lluvia supere el umbral de cada zona.'],
+    ['#alertas-lluvia', 'Alertas de lluvia', 'Consulta los umbrales de referencia por zona y la disponibilidad de mediciones.'],
     ['#que-hacer', '¿Qué hacer?', 'Qué hacer ante inundaciones, deslizamientos e incendios de cobertura vegetal.'],
   ]
   return <>
@@ -85,5 +81,5 @@ export default function PublicoPanel({ tab }: { tab: string }) {
   const necesita = (vista: (d: DatosPublicos) => ReactNode) =>
     error ? <div className="pub-card" role="alert"><p>No se pudieron cargar los datos. Intente de nuevo en unos minutos.</p></div>
       : d ? vista(d) : <p role="status">Cargando datos…</p>
-  return <div className="pub-panel">{tab === 'inicio' ? <VistaInicio d={d} /> : tab === 'barrios' ? necesita(x => <VistaBarrios d={x} />) : tab === 'alertas-lluvia' ? <VistaAlertas /> : tab === 'que-hacer' ? <VistaQueHacer /> : necesita(x => <VistaMapa d={x} />)}</div>
+  return <div className="pub-panel">{tab === 'inicio' ? <VistaInicio d={d} /> : tab === 'barrios' ? necesita(x => <VistaBarrios d={x} />) : tab === 'alertas-lluvia' ? <AlertasLluvia /> : tab === 'que-hacer' ? <VistaQueHacer /> : necesita(x => <VistaMapa d={x} />)}</div>
 }

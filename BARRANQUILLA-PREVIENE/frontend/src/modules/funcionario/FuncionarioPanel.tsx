@@ -6,7 +6,7 @@ import type { Ctx, Filtros } from './vistas/contexto'
 import VistaMapa from './vistas/MapaDetalle'
 import VistaLista from './vistas/ListaPriorizada'
 import VistaIndicadores from './vistas/Indicadores'
-import VistaAlertas from './vistas/AlertasLluvia'
+import VistaAlertas from '../alertas/AlertasLluvia'
 import VistaModelo from './vistas/ModeloCalidad'
 import Ficha from './vistas/Ficha'
 import './funcionario.css'
@@ -23,13 +23,14 @@ export default function FuncionarioPanel({ tab }: { tab: string }) {
   const lista = useMemo(() => (d?.inmuebles ?? []).filter(i => f.niv.includes(i.n) && (!f.loc || i.loc === f.loc) && (!f.barrio || i.b === f.barrio) && (!f.zona || i.z === f.zona) && (!f.tipo || i.t === f.tipo) && (!f.medida || i.m === f.medida)), [d, f])
   useEffect(() => { window.scrollTo(0, 0) }, [tab])
   if (PUBLICAS.includes(tab)) return <PublicoPanel tab={tab} />
+  if (tab === 'alertas-envio') return <div className="pub-panel fn-panel"><VistaAlertas /></div>
   if (error) return <div className="pub-panel fn-panel"><div className="pub-card" role="alert"><p>{error}</p></div></div>
   if (!d) return <div className="pub-panel fn-panel"><p role="status">Cargando datos del servidor…</p></div>
   const ctx: Ctx = { d, f, setF, lista, sel, setSel, ficha: setFichaId }
   const ficha = fichaId ? d.inmuebles.find(i => i.id === fichaId) : undefined
   return <div className="pub-panel fn-panel">
     {tab === 'lista-priorizada' ? <VistaLista {...ctx} /> : tab === 'indicadores-metas' ? <VistaIndicadores d={d} />
-      : tab === 'alertas-envio' ? <VistaAlertas /> : tab === 'modelo-calidad' ? <VistaModelo d={d} /> : <VistaMapa {...ctx} />}
+      : tab === 'modelo-calidad' ? <VistaModelo d={d} /> : <VistaMapa {...ctx} />}
     {ficha && <Ficha d={d} i={ficha} onCerrar={() => setFichaId(null)} />}
   </div>
 }
