@@ -9,6 +9,8 @@ import { publicNav } from '../../publico/nav'
 const Notificaciones = lazy(() => import('../../funcionario/Notificaciones'))
 const FuncionarioPanel = lazy(() => import('../../funcionario/FuncionarioPanel'))
 import { funcionarioNav } from '../../funcionario/nav'
+import { fieldNav } from '../../funcionario/nav'
+import MisVisitas from '../../visitas/pages/MisVisitas'
 import { useAuth } from '../../../shared/hooks/useAuth'
 import { ETIQUETA_ROL } from '../../auth/services/auth.service'
 import { Alertas, Indicadores } from '../components/InicioFuncionario'
@@ -26,32 +28,33 @@ const quick = [
 const FUNC_TABS = funcionarioNav.filter(i => i.href !== '#inicio').map(i => i.href.slice(1)).concat(publicNav.map(i => i.href.slice(1)).filter(h => h !== 'alertas-lluvia' && h !== 'mapa-zonas' && h !== 'inicio'))
 export default function Home() {
   const [sidebarOpen, setSidebarOpen] = useState(false); const { sesion, salir } = useAuth()
-  // El panel de oficina solo se muestra al rol oficina; el servidor también lo exige en cada ruta.
-  const usuario = sesion?.rol === 'oficina' ? sesion : null
+  const usuario = sesion
   const [activeHref, setActiveHref] = useState(() => window.location.hash || '#inicio')
   useEffect(() => {
     const syncActiveHref = () => setActiveHref(window.location.hash || '#inicio')
     window.addEventListener('hashchange', syncActiveHref)
     return () => window.removeEventListener('hashchange', syncActiveHref)
   }, [])
-  // El "Inicio" del funcionario es la ventana de mapa y detalle.
-  const current = usuario ? (FUNC_TABS.includes(activeHref.slice(1)) ? activeHref : '#mapa-detalle') : publicNav.some(i => i.href === activeHref) ? activeHref : publicNav[0].href
+  const navItems = usuario?.rol === 'oficina' ? funcionarioNav : usuario?.rol === 'campo' ? fieldNav : publicNav
+  const current = usuario?.rol === 'oficina'
+    ? (FUNC_TABS.includes(activeHref.slice(1)) ? activeHref : '#mapa-detalle')
+    : navItems.some(i => i.href === activeHref) ? activeHref : navItems[0].href
   return <div className="dashboard-shell">
     {sidebarOpen && <button className="sidebar-backdrop" aria-label="Cerrar menú" onClick={() => setSidebarOpen(false)} />}
     <aside className={`sidebar ${sidebarOpen ? 'sidebar-open' : ''}`} aria-label="Navegación institucional">
       <a className="sidebar-brand" href="#inicio"><img className="sidebar-emblem" src="/images/emblema-barranquilla.webp" alt="Alcaldía de Barranquilla" /><span className="sidebar-brand-copy"><strong>BARRANQUILLA PREVIENE</strong></span></a>
       <button className="sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="Cerrar menú"><Icon name="close" /></button>
-      <nav aria-label="Menú principal">{(usuario ? funcionarioNav : publicNav).map(item => <a key={item.href} href={item.href} className={`nav-link ${current === item.href ? 'active' : ''}`} onClick={() => { setActiveHref(item.href); setSidebarOpen(false) }}><Icon name={item.icon} size={20} /><span>{item.label}</span></a>)}</nav>
+      <nav aria-label="Menú principal">{navItems.map(item => <a key={item.href} href={item.href} className={`nav-link ${current === item.href ? 'active' : ''}`} onClick={() => { setActiveHref(item.href); setSidebarOpen(false) }}><Icon name={item.icon} size={20} /><span>{item.label}</span></a>)}</nav>
       <div className="sidebar-footer"><img src="/images/barranquilla-es-vida.webp" alt="Barranquilla es vida: puente iluminado junto al río Magdalena" /></div>
     </aside>
     <div className="dashboard-main">
       <header className="topbar"><button className="menu-toggle" aria-label="Abrir menú" onClick={() => setSidebarOpen(true)}><Icon name="menu" /></button>
         <a className="topbar-brand" href="#inicio"><img className="topbar-logo" src="/images/barranquilla-previene-logo.svg" alt="Barranquilla previene" /><span className="brand-divider" /><span className="brand-tagline">Gestión del Riesgo para una ciudad más segura</span></a>
-        <div className="topbar-actions">{usuario && <Suspense fallback={null}><Notificaciones /></Suspense>}{usuario ? <><button type="button" className="user-profile" popoverTarget="menu-usuario" aria-label={`Menú de ${usuario.nombre}`}><img src="/images/avatar.svg" alt="" /><span><strong>{usuario.nombre}</strong><small>{ETIQUETA_ROL[usuario.rol]}</small></span><Icon name="chevron" size={14} /></button><div id="menu-usuario" popover="auto" className="user-menu"><p><strong>{usuario.nombre}</strong><small>{ETIQUETA_ROL[usuario.rol]}</small></p><button type="button" onClick={() => { void salir().finally(() => { window.location.hash = '' }) }}><Icon name="logout" size={16} />Salir</button></div></> : <Link className="login-button" to="/login" aria-label="Iniciar sesión para funcionarios" title="Iniciar sesión para funcionarios"><Icon name="login" size={14} /><span>Iniciar sesión</span></Link>}</div>
+        <div className="topbar-actions">{usuario?.rol === 'oficina' && <Suspense fallback={null}><Notificaciones /></Suspense>}{usuario ? <><button type="button" className="user-profile" popoverTarget="menu-usuario" aria-label={`Menú de ${usuario.nombre}`}><img src="/images/avatar.svg" alt="" /><span><strong>{usuario.nombre}</strong><small>{ETIQUETA_ROL[usuario.rol]}</small></span><Icon name="chevron" size={14} /></button><div id="menu-usuario" popover="auto" className="user-menu"><p><strong>{usuario.nombre}</strong><small>{ETIQUETA_ROL[usuario.rol]}</small></p><button type="button" onClick={() => { void salir().finally(() => { window.location.hash = '' }) }}><Icon name="logout" size={16} />Salir</button></div></> : <Link className="login-button" to="/login" aria-label="Iniciar sesión para funcionarios" title="Iniciar sesión para funcionarios"><Icon name="login" size={14} /><span>Iniciar sesión</span></Link>}</div>
       </header>
       <main id="inicio" className="dashboard-content">
         <h1 className="visually-hidden">Barranquilla Previene: gestión del riesgo para una ciudad más segura</h1>
-        {usuario && current === '#plan-zona' ? <PlanPorZona /> : usuario && FUNC_TABS.includes(current.slice(1)) ? <Suspense fallback={<p role="status">Cargando panel…</p>}><FuncionarioPanel tab={current.slice(1)} /></Suspense> : usuario ? <>
+        {usuario?.rol === 'campo' ? <MisVisitas /> : usuario && current === '#plan-zona' ? <PlanPorZona /> : usuario && FUNC_TABS.includes(current.slice(1)) ? <Suspense fallback={<p role="status">Cargando panel…</p>}><FuncionarioPanel tab={current.slice(1)} /></Suspense> : usuario?.rol === 'oficina' ? <>
         <section className="overview-grid" aria-label="Resumen operativo y métricas principales">
           <Banner href="#mapa-detalle" etiqueta="Explorar el mapa de riesgos" />
           <Indicadores />

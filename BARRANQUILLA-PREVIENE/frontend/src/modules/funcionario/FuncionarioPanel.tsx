@@ -9,6 +9,7 @@ import VistaIndicadores from './vistas/Indicadores'
 import VistaAlertas from '../alertas/AlertasLluvia'
 import VistaModelo from './vistas/ModeloCalidad'
 import Ficha from './vistas/Ficha'
+import CentroComunitario from './vistas/CentroComunitario'
 import './funcionario.css'
 
 // Decide qué ventana mostrar. Cada ventana vive en su propio archivo dentro de vistas/
@@ -20,16 +21,19 @@ export default function FuncionarioPanel({ tab }: { tab: string }) {
   const [f, setF] = useState<Filtros>(LIMPIO)
   const [sel, setSel] = useState<string | null>(null)
   const [fichaId, setFichaId] = useState<string | null>(null)
+  const actualizarFiltros = (siguiente: Filtros) => {
+    if (siguiente.reinicio !== f.reinicio) setSel(null)
+    setF(siguiente)
+  }
   // Búsqueda por código, dirección o barrio, sin distinguir mayúsculas ni tildes.
   const lista = useMemo(() => (d?.inmuebles ?? []).filter(i => (!f.q || sinTildes(`${i.id} ${i.dir} ${i.b}`).includes(sinTildes(f.q.trim()))) && cumple(i, f)), [d, f])
   useEffect(() => { window.scrollTo(0, 0) }, [tab])
-  // "Limpiar filtros" también cierra el detalle del inmueble elegido.
-  useEffect(() => { setSel(null) }, [f.reinicio])
   if (PUBLICAS.includes(tab)) return <PublicoPanel tab={tab} />
   if (tab === 'alertas-envio') return <div className="pub-panel fn-panel"><VistaAlertas /></div>
   if (error) return <div className="pub-panel fn-panel"><div className="pub-card" role="alert"><p>{error}</p></div></div>
   if (!d) return <div className="pub-panel fn-panel"><p role="status">Cargando datos del servidor…</p></div>
-  const ctx: Ctx = { d, f, setF, lista, sel, setSel, ficha: setFichaId }
+  if (tab === 'centro-comunitario') return <div className="pub-panel fn-panel"><CentroComunitario d={d} /></div>
+  const ctx: Ctx = { d, f, setF: actualizarFiltros, lista, sel, setSel, ficha: setFichaId }
   const ficha = fichaId ? d.inmuebles.find(i => i.id === fichaId) : undefined
   return <div className="pub-panel fn-panel">
     {tab === 'lista-priorizada' ? <VistaLista {...ctx} /> : tab === 'indicadores-metas' ? <VistaIndicadores d={d} />
