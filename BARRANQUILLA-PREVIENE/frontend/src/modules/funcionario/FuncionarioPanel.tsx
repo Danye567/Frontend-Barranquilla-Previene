@@ -21,12 +21,7 @@ export default function FuncionarioPanel({ tab }: { tab: string }) {
   const [sel, setSel] = useState<string | null>(null)
   const [fichaId, setFichaId] = useState<string | null>(null)
   // Búsqueda por código, dirección o barrio, sin distinguir mayúsculas ni tildes.
-  const lista = useMemo(() => {
-    // Un nombre completo de barrio filtra solo ese; mientras se escribe, todos los que coincidan.
-    const barrio = sinTildes(f.barrio.trim())
-    const exacto = (d?.inmuebles ?? []).some(i => sinTildes(i.b) === barrio)
-    return (d?.inmuebles ?? []).filter(i => (!f.q || sinTildes(`${i.id} ${i.dir} ${i.b}`).includes(sinTildes(f.q.trim()))) && f.niv.includes(i.n) && (!f.loc || i.loc === f.loc) && (!barrio || (exacto ? sinTildes(i.b) === barrio : sinTildes(i.b).includes(barrio))) && (!f.zona || i.z === f.zona) && (!f.tipo || i.t === f.tipo) && (!f.medida || i.m === f.medida))
-  }, [d, f])
+  const lista = useMemo(() => (d?.inmuebles ?? []).filter(i => (!f.q || sinTildes(`${i.id} ${i.dir} ${i.b}`).includes(sinTildes(f.q.trim()))) && f.niv.includes(i.n) && (!f.loc || i.loc === f.loc) && (!f.barrio || i.b === f.barrio) && (!f.zona || i.z === f.zona) && (!f.tipo || i.t === f.tipo) && (!f.medida || i.m === f.medida)), [d, f])
   useEffect(() => { window.scrollTo(0, 0) }, [tab])
   // "Limpiar filtros" también cierra el detalle del inmueble elegido.
   useEffect(() => { setSel(null) }, [f.reinicio])

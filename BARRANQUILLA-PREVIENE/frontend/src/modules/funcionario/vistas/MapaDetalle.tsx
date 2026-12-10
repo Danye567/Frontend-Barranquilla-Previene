@@ -1,12 +1,14 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import MapaInmuebles from '../MapaInmuebles'
 import { NIV } from '../../publico/niveles'
+import type { Nivel } from '../../publico/niveles'
 import { fmt, fmtPuntaje, MED } from '../datos'
 import type { Datos, Inmueble } from '../datos'
 import { Badge, Barra } from './comunes'
 import type { Ctx } from './contexto'
 import FiltrosUI from './Filtros'
 import KpisDetalle from './KpisDetalle'
+import NivelInfo from './NivelInfo'
 
 // Ventana "Mapa y detalle" (también es la de Inicio del panel de oficina).
 function Factores({ i }: { i: Inmueble }) {
@@ -33,13 +35,17 @@ function Detalle({ d, i, onFicha }: { d: Datos; i: Inmueble | undefined; onFicha
 
 export default function VistaMapa({ d, f, setF, lista, sel, setSel, ficha }: Ctx) {
   const personas = useMemo(() => lista.reduce((a, i) => a + i.per, 0), [lista])
+  const [nivel, setNivel] = useState<Nivel | null>(null)
+  const [ancho, setAncho] = useState(false)
   return <>
     <KpisDetalle d={d} />
-    <FiltrosUI d={d} f={f} setF={setF} />
-    <div className="pub-grid">
-      <div><MapaInmuebles zonas={d.zonasGeo} puntos={lista} zona={f.zona} seleccionado={sel} foco={f.foco} reinicio={f.reinicio} onPunto={setSel} onZona={z => setF({ ...f, zona: z })} />
+    <FiltrosUI d={d} f={f} setF={setF} onNivel={n => { setNivel(n); if (n) setSel(null) }} onInmueble={id => { setSel(id); setNivel(null) }} />
+    <div className={`pub-grid ${ancho ? 'fn-ancho' : ''}`}>
+      <div><MapaInmuebles ancho={ancho} onAncho={() => setAncho(v => !v)} zonas={d.zonasGeo} puntos={lista} zona={f.zona} focoPuntos={f.loc || f.barrio} seleccionado={sel} foco={f.foco} reinicio={f.reinicio} onPunto={id => { setSel(id); setNivel(null) }} onZona={z => setF({ ...f, zona: z })} />
         <p className="pub-muted fn-cnt" aria-live="polite">{fmt(lista.length)} inmuebles · {fmt(personas)} personas con los filtros actuales. En pantallas táctiles use dos dedos para mover el mapa.</p></div>
-      <div className="pub-side"><Detalle d={d} i={d.inmuebles.find(i => i.id === sel)} onFicha={ficha} /></div>
+      <div className="pub-side">{nivel && f.niv.length === 1 && f.niv[0] === nivel
+        ? <NivelInfo d={d} nivel={nivel} onCerrar={() => setNivel(null)} />
+        : <Detalle d={d} i={d.inmuebles.find(i => i.id === sel)} onFicha={ficha} />}</div>
     </div>
   </>
 }

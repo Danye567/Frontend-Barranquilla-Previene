@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Map as MapLibreMap, LngLatBoundsLike, MapMouseEvent } from 'maplibre-gl'
 import { cargarMapLibre } from '../mapa3d/maplibre'
+import BotonPantalla from '../mapa3d/BotonPantalla'
 import type { FeatureZona } from './datos'
 
 type Bounds = [number, number, number, number]
@@ -118,6 +119,7 @@ export default function MapaZonas({ features, selected, onSelect }: { features: 
     <div className="pub-map-top">
       <button type="button" className="pub-map-btn" onClick={() => { if (selected) onSelect(''); else mapa.current?.fitBounds(limites(features), AJUSTE) }}>Ver toda la ciudad<span className="pub-map-corto">Ciudad</span></button>
       <button type="button" className="pub-map-btn" aria-pressed={satelite} onClick={() => setSatelite(v => !v)}>{satelite ? 'Mapa' : 'Satélite'}</button>
+      <BotonPantalla mapa={mapa} />
     </div>
     <div className="pub-legend">
       <span><em style={{ background: 'rgba(179,38,30,.55)' }} />Amenaza alta</span>

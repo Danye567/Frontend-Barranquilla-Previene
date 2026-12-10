@@ -1,0 +1,33 @@
+.fn-nivel{position:relative;border-top:4px solid var(--nivel);margin-bottom:12px}
+.fn-nivel header p{margin:0;font-size:12px;color:var(--muted)}
+.fn-nivel h2{display:flex;align-items:center;gap:8px;margin:0 32px 4px 0}
+.fn-nivel h2 i{width:12px;height:12px;border-radius:50%;background:var(--nivel)}
+.fn-nivel h3{font-size:11px;margin:16px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.fn-nivel-x{position:absolute;top:8px;right:10px;padding:2px 8px;font-size:20px;line-height:1;color:var(--muted);background:none;border:0;border-radius:6px;cursor:pointer}
+.fn-nivel-x:hover{background:#eef3f8;color:var(--ink)}
+.fn-nivel dl,.fn-nivel dd,.fn-nivel ul,.fn-nivel ol{margin:0;padding:0;list-style:none}
+
+.fn-nivel-resumen{display:flex;align-items:center;gap:20px;margin-top:14px}
+.fn-nivel-resumen svg{flex:none;width:128px;height:128px}
+.fn-nivel-resumen circle{fill:none;stroke-width:14}
+.fn-nivel-resumen .pista{stroke:#eaeef3}
+.fn-nivel-resumen .arco{stroke:var(--nivel);transition:stroke-dasharray .5s}
+.fn-nivel-resumen text{text-anchor:middle}
+.fn-nivel-resumen .cifra{font-size:25px;font-weight:700;fill:var(--ink)}
+.fn-nivel-resumen .nota{font-size:10px;fill:var(--muted)}
+.fn-nivel-resumen dl{flex:1;min-width:0;display:grid;gap:10px}
+.fn-nivel-resumen dt{font-size:12px;color:var(--muted)}
+.fn-nivel-resumen dd{font-size:28px;font-weight:700;line-height:1.15;color:var(--ink)}
+.fn-nivel-resumen dd small{font-size:12px;font-weight:400;color:var(--muted)}
+
+.fn-nivel .fn-nivel-grupos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fn-nivel-grupos li{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;text-align:center;background:#f5f7fa;border-radius:8px}
+.fn-nivel-grupos svg{color:var(--muted)}
+.fn-nivel-grupos b{font-size:20px;line-height:1.2;color:var(--ink)}
+.fn-nivel-grupos span{font-size:11px;line-height:1.3;color:var(--muted)}
+
+.fn-nivel .fn-nivel-zonas{display:grid;gap:10px}
+.fn-nivel-zonas li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:13px;color:var(--ink)}
+.fn-nivel-zonas div{grid-column:1/-1;height:8px;background:#eaeef3;border-radius:4px;overflow:hidden}
+.fn-nivel-zonas div i{display:block;height:100%;background:var(--nivel);border-radius:0 4px 4px 0}
+.fn-nivel-nota{margin:16px 0 0;padding:10px 12px;font-size:13px;color:var(--ink);background:#f5f7fa;border-left:3px solid var(--nivel);border-radius:0 6px 6px 0}

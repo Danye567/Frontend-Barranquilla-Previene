@@ -1,0 +1,14 @@
+.fn-desplegable{position:relative}
+.fn-desplegable button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:150px;max-width:260px;padding:6px 8px 6px 10px;font:inherit;font-size:13px;text-align:left;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:6px;cursor:pointer}
+.fn-desplegable button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fn-desplegable button svg{flex:none;color:var(--muted)}
+.fn-desplegable button:hover,.fn-desplegable button[aria-expanded=true]{border-color:#0756b9}
+.fn-desplegable button[aria-expanded=true]{box-shadow:0 0 0 3px #0756b926}
+.fn-desplegable ul{position:absolute;top:calc(100% + 4px);left:0;z-index:30;box-sizing:border-box;width:max-content;min-width:100%;max-width:min(320px,80vw);margin:0;padding:4px;list-style:none;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #0b2f5c2e}
+.fn-desplegable ul.arriba{top:auto;bottom:calc(100% + 4px)}
+.fn-desplegable ul.derecha{left:auto;right:0}
+.fn-desplegable li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 8px;border-radius:6px;font-size:13px;line-height:1.3;color:var(--ink);cursor:pointer}
+.fn-desplegable li svg{flex:none;color:#0756b9}
+.fn-desplegable li.activa{background:#eef3f8}
+.fn-desplegable li[aria-selected=true]{font-weight:600;color:#0756b9}
+@media (width<=700px){.fn-lista-campo,.fn-desplegable button{width:100%;max-width:none}}

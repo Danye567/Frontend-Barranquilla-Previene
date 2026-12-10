@@ -40,7 +40,7 @@ export default function Buscador({ id, etiqueta, ejemplo, clase = '', inmuebles,
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault()
       setActiva(a => e.key === 'ArrowDown' ? (a + 1) % opciones.length : (a <= 0 ? opciones.length : a) - 1)
-    } else if (e.key === 'Enter' && opciones[activa]) { e.preventDefault(); elegir(opciones[activa]) }
+    } else if (e.key === 'Enter') { e.preventDefault(); elegir(opciones[activa] ?? opciones[0]) }
   }
 
   return <div className={`pub-field fn-buscar ${clase}`}>
