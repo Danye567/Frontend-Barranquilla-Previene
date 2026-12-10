@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import Banner from './Banner'
 import MapaZonas from './MapaZonas'
+import ZonasAmenaza from './ZonasAmenaza'
+import FiltrosZonas, { filtrar, SIN_FILTROS } from './FiltrosZonas'
 import AlertasLluvia from '../alertas/AlertasLluvia'
 import { QUEHACER } from '../alertas/acciones'
 import { usePublico } from './datos'
@@ -19,19 +21,23 @@ const cifra = (v: number | null, minimo: number) => (v === null ? `menos de ${mi
 
 function VistaMapa({ d }: { d: DatosPublicos }) {
   const [sel, setSel] = useState<string | null>(null)
-  const z = sel ? d.zonas.find(x => x.id_zona === sel) : null
+  const [ancho, setAncho] = useState(false)
+  const [f, setF] = useState(SIN_FILTROS)
+  const conCauce = useMemo(() => new Set(d.features.filter(x => x.properties.elemento === 'cauce').map(x => x.properties.id_zona)), [d])
+  const visibles = useMemo(() => filtrar(d.zonas, f, conCauce), [d, f, conCauce])
+  // Una zona que los filtros ocultan deja de estar elegida.
+  const z = sel ? visibles.find(x => x.id_zona === sel) : null
+  const ids = useMemo(() => visibles.length === d.zonas.length ? null : visibles.map(x => x.id_zona), [d, visibles])
   return <>
-    <div className="pub-grid">
-      <MapaZonas features={d.features} selected={sel} onSelect={id => setSel(id || null)} />
+    <FiltrosZonas zonas={d.zonas} f={f} setF={x => { setF(x); setSel(null) }} />
+    <div className={`pub-grid ${ancho ? 'fn-ancho' : ''}`}>
+      <MapaZonas ancho={ancho} onAncho={() => setAncho(v => !v)} features={d.features} visibles={ids} capa={f.capa} selected={z ? z.id_zona : null} onSelect={id => setSel(id || null)} />
       <div className="pub-side">
         {z && <div className="pub-card"><h2>{z.id_zona} · {z.nombre_zona}</h2>
           <p>{TIPO[z.tipo_amenaza]} · {z.localidad}<br />Barrios: {z.barrios}<br />Viviendas con riesgo alto o crítico: <b>{z.total_criticos + z.total_altos}</b> de {z.total_inmuebles}
             {z.orden && z.medida && <><br />Prioridad en el plan: <b>#{z.orden}</b> · {MEDIDA[z.medida]}</>}</p>
           <p><b>Qué hacer:</b></p><ul>{QUEHACER[z.tipo_amenaza].map(t => <li key={t}>{t}</li>)}</ul></div>}
-        <div className="pub-card"><h2>Zonas de amenaza</h2>
-          <div className="pub-table-wrap pub-zonas"><table><thead><tr><th>Zona</th><th className="num">Prioridad</th><th className="num">% alto/crít.</th></tr></thead><tbody>
-            {d.zonas.map(r => <tr key={r.id_zona} className={`click ${sel === r.id_zona ? 'on' : ''}`} tabIndex={0} onClick={() => setSel(r.id_zona)} onKeyDown={e => { if (e.key === 'Enter') setSel(r.id_zona) }}><td><b>{r.id_zona}</b> {r.nombre_zona}<div className="pub-muted">{TIPO[r.tipo_amenaza]} · {r.barrios}</div></td><td className="num">{r.orden ? `#${r.orden}` : '—'}</td><td className="num">{r.pct_alto_o_critico}%</td></tr>)}
-          </tbody></table></div></div>
+        <ZonasAmenaza zonas={visibles} seleccion={sel} onElegir={setSel} />
       </div>
     </div>
   </>

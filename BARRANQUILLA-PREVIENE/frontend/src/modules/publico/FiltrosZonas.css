@@ -1,0 +1,2 @@
+/* En la vista pública los botones filtran lo que dibuja el mapa, no el nivel de riesgo. */
+.fn-filtros .fn-capas::before{content:'Ver en el mapa'}

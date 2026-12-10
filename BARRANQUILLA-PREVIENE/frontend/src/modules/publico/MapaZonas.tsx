@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Map as MapLibreMap, LngLatBoundsLike, MapMouseEvent } from 'maplibre-gl'
+import type { Map as MapLibreMap, LngLatBoundsLike, MapMouseEvent, Marker } from 'maplibre-gl'
+import { ChevronsLeftRight, ChevronsRightLeft } from 'lucide-react'
 import { cargarMapLibre } from '../mapa3d/maplibre'
 import BotonPantalla from '../mapa3d/BotonPantalla'
 import type { FeatureZona } from './datos'
+import type { Capa } from './FiltrosZonas'
 
 type Bounds = [number, number, number, number]
 const unir = (b: Bounds, x: number, y: number): Bounds => [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)]
@@ -44,7 +46,7 @@ const color = (id: string | null) => ['case', ['all', ['==', ['get', 'id_zona'],
 const VISTA_3D = { pitch: 60, bearing: -20 }
 const AJUSTE = { padding: 60, maxZoom: 16, duration: 600, ...VISTA_3D }
 
-export default function MapaZonas({ features, selected, onSelect }: { features: FeatureZona[]; selected: string | null; onSelect: (id: string) => void }) {
+export default function MapaZonas({ features, selected, onSelect, ancho, onAncho, visibles, capa }: { capa: Capa | null; visibles: string[] | null; features: FeatureZona[]; selected: string | null; onSelect: (id: string) => void; ancho: boolean; onAncho: () => void }) {
   const contenedor = useRef<HTMLDivElement>(null)
   const mapa = useRef<MapLibreMap | null>(null)
   const listo = useRef(false)
@@ -52,6 +54,25 @@ export default function MapaZonas({ features, selected, onSelect }: { features: 
   const alSeleccionar = useRef(onSelect)
   const [satelite, setSatelite] = useState(false)
   const sateliteRef = useRef(false)
+  const marcas = useRef(new Map<string, Marker>())
+  const visiblesRef = useRef(visibles)
+
+  // Deja en el mapa solo las zonas que pasan los filtros (null: todas) y se acerca a ellas.
+  const capaRef = useRef(capa)
+  const filtrarZonas = (ids: string[] | null, mover: boolean) => {
+    const m = mapa.current; if (!m || !listo.current) return
+    // Con una capa elegida en los filtros, el mapa dibuja solo esa.
+    const elegida = capaRef.current
+    const filtro = (elemento: 'zona' | 'cauce') => ['all', ['==', ['get', 'elemento'], elemento], ...(ids ? [['in', ['get', 'id_zona'], ['literal', ids]]] : []),
+      ...(elemento === 'zona' && elegida && elegida !== 'cauce' ? [['==', ['get', 'nivel_amenaza'], elegida]] : [])]
+    m.setFilter('zonas-fill', filtro('zona') as never)
+    m.setFilter('cauces', filtro('cauce') as never)
+    m.setLayoutProperty('zonas-fill', 'visibility', elegida === 'cauce' ? 'none' : 'visible')
+    m.setLayoutProperty('cauces', 'visibility', elegida === 'alta' || elegida === 'media' ? 'none' : 'visible')
+    marcas.current.forEach((marca, id) => { marca.getElement().style.display = !ids || ids.includes(id) ? '' : 'none' })
+    const mostradas = ids ? features.filter(f => ids.includes(f.properties.id_zona)) : features
+    if (mover && mostradas.length) m.fitBounds(limites(mostradas), AJUSTE)
+  }
   useEffect(() => { alSeleccionar.current = onSelect }, [onSelect])
 
   const aplicar = (id: string | null) => {
@@ -91,7 +112,7 @@ export default function MapaZonas({ features, selected, onSelect }: { features: 
           etiqueta.textContent = id
           etiqueta.setAttribute('aria-label', `Zona ${id}`)
           etiqueta.addEventListener('click', e => { e.stopPropagation(); alSeleccionar.current(id) })
-          new maplibregl.Marker({ element: etiqueta, anchor: 'bottom', offset: [0, -28] }).setLngLat(centro).addTo(m)
+          marcas.current.set(id, new maplibregl.Marker({ element: etiqueta, anchor: 'bottom', offset: [0, -28] }).setLngLat(centro).addTo(m))
         }
         m.on('click', 'zonas-fill', (e: MapMouseEvent) => {
           const f = m.queryRenderedFeatures(e.point, { layers: ['zonas-fill'] })[0]
@@ -100,6 +121,7 @@ export default function MapaZonas({ features, selected, onSelect }: { features: 
         m.on('mouseenter', 'zonas-fill', () => { m.getCanvas().style.cursor = 'pointer' })
         m.on('mouseleave', 'zonas-fill', () => { m.getCanvas().style.cursor = '' })
         listo.current = true
+        filtrarZonas(visiblesRef.current, true)
         if (seleccion.current) aplicar(seleccion.current)
       })
       mapa.current = m
@@ -113,12 +135,23 @@ export default function MapaZonas({ features, selected, onSelect }: { features: 
   }, [satelite])
 
   useEffect(() => { seleccion.current = selected; aplicar(selected) }, [selected])
+  // Va después del de la selección: al filtrar, el mapa encuadra las zonas que quedan.
+  const clave = visibles?.join() ?? null
+  useEffect(() => {
+    const antes = visiblesRef.current
+    visiblesRef.current = visibles
+    filtrarZonas(visibles, antes?.join() !== visibles?.join())
+  }, [clave])
+  useEffect(() => { capaRef.current = capa; filtrarZonas(visiblesRef.current, false) }, [capa])
 
   return <div className="pub-map">
     <div className="pub-map-canvas" ref={contenedor} role="img" aria-label="Mapa de zonas de amenaza de Barranquilla" />
     <div className="pub-map-top">
       <button type="button" className="pub-map-btn" onClick={() => { if (selected) onSelect(''); else mapa.current?.fitBounds(limites(features), AJUSTE) }}>Ver toda la ciudad<span className="pub-map-corto">Ciudad</span></button>
       <button type="button" className="pub-map-btn" aria-pressed={satelite} onClick={() => setSatelite(v => !v)}>{satelite ? 'Mapa' : 'Satélite'}</button>
+      <button type="button" className="pub-map-btn pub-map-ancho" aria-pressed={ancho} aria-label="Ampliar el mapa a lo ancho" title={ancho ? 'Volver al ancho normal' : 'Ampliar a lo ancho'} onClick={onAncho}>
+        {ancho ? <ChevronsRightLeft size={16} aria-hidden="true" /> : <ChevronsLeftRight size={16} aria-hidden="true" />}
+      </button>
       <BotonPantalla mapa={mapa} />
     </div>
     <div className="pub-legend">

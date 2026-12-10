@@ -1,0 +1,30 @@
+.pub-panel .zn h2{font-size:17px}
+.zn ul,.zn ol{margin:0;padding:0;list-style:none}
+.zn-resumen{display:grid;gap:14px;padding:14px;background:#f5f7fa;border-radius:10px}
+.zn-cifra{display:flex;align-items:center;gap:12px}
+.zn-cifra b{font-size:32px;line-height:1;color:var(--ink)}
+.zn-cifra span{font-size:12px;line-height:1.4;color:var(--muted)}
+.zn-tipos{display:grid;gap:8px}
+.zn-tipos li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 8px;font-size:12px;color:var(--ink)}
+.zn-tipos svg{color:var(--muted)}
+.zn-tipos div{grid-column:1/-1;height:6px;background:#e3e9ef;border-radius:3px;overflow:hidden}
+.zn-tipos div i{display:block;height:100%;background:#082B59;border-radius:0 3px 3px 0}
+
+.zn-leyenda{display:flex;flex-wrap:wrap;gap:4px 12px;margin:14px 0 8px;font-size:11px;color:var(--muted)}
+.zn-leyenda span{display:inline-flex;align-items:center;gap:5px}
+.zn-leyenda i{width:10px;height:10px;border-radius:3px;background:#dfe5ec}
+
+.zn .zn-lista{display:grid;align-content:start;gap:8px;max-height:480px;overflow-y:auto;scrollbar-width:thin;padding:2px}
+.zn-lista button{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px 10px;width:100%;padding:10px 12px;font:inherit;font-size:13px;text-align:left;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.zn-lista button:hover{border-color:#0756b9;box-shadow:0 4px 12px #0b2f5c1f}
+.zn-lista button[aria-pressed=true]{border-color:#0756b9;background:#eef5fd}
+.zn-orden{display:grid;place-items:center;min-width:32px;height:32px;font-size:12px;font-weight:700;color:#fff;background:#082B59;border-radius:8px}
+.zn-nombre small{display:flex;align-items:center;gap:4px;margin-top:2px;font-size:11px;color:var(--muted)}
+.zn-nombre small svg{flex:none}
+.zn-lista strong{font-size:15px}
+.zn-barra{grid-column:1/-1;display:flex;gap:2px;height:8px;background:#dfe5ec;border-radius:4px;overflow:hidden}
+.zn-barra i{display:block;height:100%}
+
+/* Mapa a lo ancho: la tarjeta baja y la lista se reparte en columnas, sin barra de desplazamiento. */
+.fn-ancho .zn-resumen{grid-template-columns:1fr 1.4fr;align-items:center}
+.fn-ancho .zn .zn-lista{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));max-height:none}
