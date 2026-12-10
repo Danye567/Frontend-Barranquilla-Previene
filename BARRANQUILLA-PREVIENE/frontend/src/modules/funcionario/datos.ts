@@ -129,7 +129,7 @@ export function useDatos(): EstadoDatos {
     if (!pendiente) pendiente = cargarDatos()
     pendiente.then(
       datos => { if (vivo) setEstado({ datos, error: null }) },
-      () => { olvidar(); if (vivo) setEstado({ datos: null, error: 'No se pudieron cargar los datos del servidor. Revise que el servidor esté encendido y que el riesgo y el plan estén calculados.' }) },
+      err => { console.error('No se pudieron cargar los datos del panel:', err); olvidar(); if (vivo) setEstado({ datos: null, error: 'No se pudieron cargar los datos del servidor. Revise que el servidor esté encendido y que el riesgo y el plan estén calculados.' }) },
     )
     return () => { vivo = false }
   }, [])
