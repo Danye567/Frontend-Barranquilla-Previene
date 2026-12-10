@@ -30,3 +30,6 @@
 @media (width<=1100px){.fn-two,.fn-two2{grid-template-columns:1fr}}
 @media (width<=700px){.fn-row{grid-template-columns:110px minmax(40px,1fr) 40px}.fn-row-x{grid-template-columns:minmax(0,1fr) 50px 40px}.fn-row-cmp{grid-template-columns:1fr}.fn-big{font-size:34px}.fn-ficha{padding:16px}}
 @media print{body *{visibility:hidden}.fn-ficha-fondo,.fn-ficha-fondo *{visibility:visible}.fn-ficha-fondo{position:absolute;inset:0;background:#fff;padding:0;overflow:visible}.fn-ficha{max-width:none;padding:0}.fn-noprint{display:none!important}}
+
+/* Título de los botones de nivel (Mapa y detalle y Lista priorizada). */
+.fn-filtros .fn-chips::before{content:'Nivel de riesgo';flex-basis:100%;font-size:12px;color:var(--muted)}

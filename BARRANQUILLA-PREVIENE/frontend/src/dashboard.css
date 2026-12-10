@@ -47,3 +47,32 @@
 
 .dashboard-shell .topbar-logo{display:block;height:46px;width:auto;flex:none}
 @media (width<=700px){.dashboard-shell .topbar-logo{height:40px}}
+
+/* Tablet: el menú lateral se oculta y se abre con el botón de hamburguesa, igual que en celular. */
+@media (width>700px) and (width<=1180px){
+.sidebar{z-index:20;height:100dvh;position:fixed;top:0;bottom:0;left:0;visibility:hidden;transform:translate(-100%);transition:transform .2s,visibility .2s}
+.sidebar.sidebar-open{visibility:visible;transform:translate(0)}
+.sidebar-close{color:#fff;background:var(--navy-light);border:0;border-radius:6px;place-items:center;width:30px;height:30px;display:grid;position:absolute;top:12px;right:10px}
+.sidebar-backdrop{z-index:19;background:#0a192d6b;border:0;display:block;position:fixed;inset:0}
+.menu-toggle{color:#31516e;background:#eef3f8;border:0;border-radius:6px;flex:0 0 32px;place-items:center;width:32px;height:32px;display:grid}
+}
+/* Con la hamburguesa visible, el logo va pegado a ella y los botones quedan a la derecha. */
+@media (width<=1180px){
+.dashboard-shell .topbar{justify-content:flex-start}
+.dashboard-shell .topbar-actions{margin-left:auto}
+}
+
+/* Menú de usuario: "Salir" aparece al desplegarlo. Usa popover, que se cierra solo al hacer clic fuera o con Esc. */
+.dashboard-shell .user-profile{background:none;border:0;border-left:1px solid var(--line);padding:2px 0 2px 14px;font-family:inherit;text-align:left;cursor:pointer}
+.dashboard-shell .user-profile>svg{display:block;flex:none;width:14px;height:14px}
+.user-menu{position:fixed;inset:58px 16px auto auto;margin:0;min-width:200px;padding:6px;border:1px solid var(--line);border-radius:10px;background:#fff;box-shadow:0 8px 24px #0b2f5c26}
+.user-menu p{display:grid;gap:2px;margin:0 0 4px;padding:8px 10px;border-bottom:1px solid var(--line);color:var(--ink);font-size:13px}
+.user-menu p small{color:var(--muted);font-size:11px}
+.user-menu button{display:flex;align-items:center;gap:8px;width:100%;padding:9px 10px;border:0;border-radius:7px;background:none;color:var(--navy);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.user-menu button:hover{background:#eef3f8}
+
+/* Notificaciones en celular: el panel ocupa el ancho de la pantalla en vez de salirse por la izquierda. */
+@media (width<=700px){.dashboard-shell .notif-panel{position:fixed;top:68px;left:12px;right:12px;width:auto}}
+
+/* Inicio del funcionario: el panel de alertas ocupa todo el ancho. */
+.lower-grid>.panel:only-child{grid-column:1/-1}

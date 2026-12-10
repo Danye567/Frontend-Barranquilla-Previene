@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRefresco } from '../../shared/hooks/useRefresco'
 import { api } from '../../services/api'
 
 // Datos de la vista pública: solo totales por zona y por barrio (R8). Salen de
@@ -39,14 +40,27 @@ async function cargar(): Promise<DatosPublicos> {
 }
 
 let pendiente: Promise<DatosPublicos> | null = null
+let pedidoEn = 0
+
+function pedirDatos() {
+  if (!pendiente || Date.now() - pedidoEn > 5000) { pendiente = cargar(); pedidoEn = Date.now() }
+  return pendiente
+}
 
 export function usePublico(): { datos: DatosPublicos | null; error: boolean } {
   const [estado, setEstado] = useState<{ datos: DatosPublicos | null; error: boolean }>({ datos: null, error: false })
-  useEffect(() => {
-    let vivo = true
-    if (!pendiente) pendiente = cargar()
-    pendiente.then(d => { if (vivo) setEstado({ datos: d, error: false }) }, () => { pendiente = null; if (vivo) setEstado({ datos: null, error: true }) })
-    return () => { vivo = false }
+  const vivo = useRef(true)
+  const actualizar = useCallback(() => {
+    pedirDatos().then(
+      d => { if (vivo.current) setEstado(antes => antes.datos && JSON.stringify(antes.datos) === JSON.stringify(d) ? antes : { datos: d, error: false }) },
+      () => { pendiente = null; if (vivo.current) setEstado(antes => antes.datos ? antes : { datos: null, error: true }) },
+    )
   }, [])
+  useEffect(() => {
+    vivo.current = true
+    actualizar()
+    return () => { vivo.current = false }
+  }, [actualizar])
+  useRefresco(actualizar)
   return estado
 }
