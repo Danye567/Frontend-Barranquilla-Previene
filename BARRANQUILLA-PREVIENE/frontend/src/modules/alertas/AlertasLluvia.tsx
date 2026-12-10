@@ -1,9 +1,17 @@
 import { useMemo, useState } from 'react'
-import { ArrowRight, ChevronLeft, ChevronRight, CloudOff, CloudRain, MapPin, Search, TriangleAlert } from 'lucide-react'
+import { BellRing, CloudOff, CloudRain, Flame, Mountain, Phone, Search, ShieldCheck, Waves, type LucideIcon } from 'lucide-react'
 import geojsonText from '../dashboard/pages/data/zonas_amenaza.geojson?raw'
+import { ACCIONES, type AmenazaAccion } from './acciones'
+
+const numero = new Intl.NumberFormat('es-CO')
 import './AlertasLluvia.css'
 
-type Amenaza = 'inundacion' | 'deslizamiento' | 'incendio_forestal'
+// Ventana "Alertas": une las alertas por zona con qué hacer antes y cuando hay alerta.
+// Recorrido en tres pasos: 1) busque su zona, 2) vea cuándo se activa su alerta, 3) qué hacer.
+// Pendiente: los umbrales salen de zonas_amenaza.geojson; deben pasar a la API
+// (GET /api/zonas ya los tiene; /api/publico/zonas todavía no).
+
+type Amenaza = AmenazaAccion
 type PropiedadesZona = {
   id_zona: string
   nombre_zona: string
@@ -15,7 +23,6 @@ type PropiedadesZona = {
 }
 type Figura = { geometry: { type: string }; properties: PropiedadesZona }
 type Zona = Omit<PropiedadesZona, 'elemento' | 'umbral_lluvia_mm_h'> & { umbral_lluvia_mm_h: number | null }
-type Filtro = 'todas' | 'configuradas' | 'pendientes'
 
 const CAPA = JSON.parse(geojsonText) as { features: Figura[] }
 const porId = new Map<string, Zona>()
@@ -24,129 +31,171 @@ for (const figura of CAPA.features) {
   if (figura.geometry.type !== 'Polygon' || p.elemento !== 'zona') continue
   if (!porId.has(p.id_zona)) porId.set(p.id_zona, { ...p, umbral_lluvia_mm_h: p.umbral_lluvia_mm_h ?? null })
 }
-
 const ZONAS = [...porId.values()].sort((a, b) => a.id_zona.localeCompare(b.id_zona))
-const TIPO: Record<Amenaza, string> = {
-  inundacion: 'Inundación',
-  deslizamiento: 'Deslizamiento',
-  incendio_forestal: 'Incendio de cobertura vegetal',
+
+const AMENAZAS: Record<Amenaza, { nombre: string; icono: LucideIcon }> = {
+  inundacion: { nombre: 'Inundación', icono: Waves },
+  deslizamiento: { nombre: 'Deslizamiento', icono: Mountain },
+  incendio_forestal: { nombre: 'Incendio de cobertura vegetal', icono: Flame },
 }
-const numero = new Intl.NumberFormat('es-CO')
-const POR_PAGINA = 8
+const ORDEN: Amenaza[] = ['inundacion', 'deslizamiento', 'incendio_forestal']
+
+// Qué señal se vigila en cada amenaza. Solo la lluvia tiene datos (umbral por zona);
+// para incendio el sistema no tiene un indicador de alerta, y la pantalla lo dice así.
+const SENAL: Record<Amenaza, 'lluvia' | null> = { inundacion: 'lluvia', deslizamiento: 'lluvia', incendio_forestal: null }
+const etiquetaZona = (z: Zona) => SENAL[z.tipo_amenaza] !== 'lluvia' ? 'Sin indicador'
+  : z.umbral_lluvia_mm_h === null ? 'Sin umbral' : `Lluvia · ${numero.format(z.umbral_lluvia_mm_h)} mm/h`
+const sinTildes = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 export default function AlertasLluvia() {
   const [busqueda, setBusqueda] = useState('')
-  const [filtro, setFiltro] = useState<Filtro>('todas')
-  const [pagina, setPagina] = useState(1)
-  const conUmbral = ZONAS.filter(z => z.umbral_lluvia_mm_h !== null).length
-  const sinUmbral = ZONAS.length - conUmbral
-  const visibles = useMemo(() => {
-    const texto = busqueda.trim().toLocaleLowerCase('es-CO')
-    return ZONAS.filter(z => {
-      const coincideTexto = !texto || `${z.id_zona} ${z.nombre_zona} ${z.localidad} ${z.barrios}`.toLocaleLowerCase('es-CO').includes(texto)
-      const coincideFiltro = filtro === 'todas' || (filtro === 'configuradas' ? z.umbral_lluvia_mm_h !== null : z.umbral_lluvia_mm_h === null)
-      return coincideTexto && coincideFiltro
-    })
-  }, [busqueda, filtro])
-  const totalPaginas = Math.ceil(visibles.length / POR_PAGINA)
-  const inicioPagina = (pagina - 1) * POR_PAGINA
-  const zonasPagina = visibles.slice(inicioPagina, inicioPagina + POR_PAGINA)
-  const primerResultado = visibles.length ? inicioPagina + 1 : 0
-  const ultimoResultado = Math.min(inicioPagina + POR_PAGINA, visibles.length)
+  const [filtro, setFiltro] = useState<Amenaza | null>(null)
+  const [elegida, setElegida] = useState<Zona | null>(null)
+  // Amenaza de los consejos: la de la zona elegida; si no hay zona, la del filtro o la que elija la persona.
+  const [amenazaGuia, setAmenazaGuia] = useState<Amenaza>('inundacion')
+  const amenaza = elegida?.tipo_amenaza ?? amenazaGuia
 
-  return <section className="fn-lluvia" aria-labelledby="lluvia-titulo">
-    <header className="fn-lluvia__hero pub-bienvenida">
+  const visibles = useMemo(() => {
+    const texto = sinTildes(busqueda.trim())
+    return ZONAS.filter(z => (!filtro || z.tipo_amenaza === filtro)
+      && (!texto || sinTildes(`${z.id_zona} ${z.nombre_zona} ${z.localidad} ${z.barrios}`).includes(texto)))
+  }, [busqueda, filtro])
+
+  const elegirFiltro = (a: Amenaza | null) => {
+    setFiltro(a)
+    if (a) setAmenazaGuia(a)
+    if (elegida && a && elegida.tipo_amenaza !== a) setElegida(null)
+  }
+  const elegirZona = (z: Zona) => {
+    const quitar = elegida?.id_zona === z.id_zona
+    setElegida(quitar ? null : z)
+    if (!quitar) setAmenazaGuia(z.tipo_amenaza)
+  }
+
+  const Icono = AMENAZAS[amenaza].icono
+  const acciones = ACCIONES[amenaza]
+
+  return <section className="al" aria-labelledby="alertas-titulo">
+    <header className="al-hero">
       <div>
-        <span className="fn-lluvia__eyebrow"><CloudRain aria-hidden="true" size={16} /> Gestión del riesgo · vigilancia pluviométrica</span>
-        <h2 id="lluvia-titulo">Alertas de lluvia</h2>
-        <p>Consulta los umbrales de referencia definidos para las zonas de amenaza de Barranquilla.</p>
+        <span className="al-eyebrow"><BellRing aria-hidden="true" size={16} /> Prevención · antes y durante una alerta</span>
+        <h2 id="alertas-titulo">Alertas</h2>
+        <p>Busque su zona, conozca qué se vigila en ella y sepa qué hacer antes de una alerta y cuando llegue.</p>
       </div>
-      <a className="fn-lluvia__hero-link" href="#que-hacer">Recomendaciones preventivas <ArrowRight aria-hidden="true" size={16} /></a>
+      <a className="al-123" href="tel:123"><Phone aria-hidden="true" size={18} /><span><b>123</b>Línea de emergencias</span></a>
     </header>
 
-    <div className="fn-lluvia__aviso" role="status">
-      <span className="fn-lluvia__aviso-icon"><CloudOff aria-hidden="true" size={22} /></span>
-      <div>
-        <span className="fn-lluvia__estado">Sin mediciones en tiempo real</span>
-        <h3>No hay una fuente pluviométrica conectada</h3>
-        <p>El sistema no recibe lecturas de estaciones. Por eso no puede confirmar si se superó un umbral ni mostrar alertas activas. No se generan avisos con datos simulados.</p>
-      </div>
+    <div className="al-estado" role="status">
+      <CloudOff aria-hidden="true" size={20} />
+      <p><b>Sin mediciones en tiempo real.</b> El sistema no recibe lecturas de estaciones ni reportes en tiempo real, por eso no muestra alertas activas ni genera avisos simulados. Use esta información como referencia y siga siempre los avisos oficiales.</p>
     </div>
 
-    <div className="fn-lluvia__indicadores" aria-label="Resumen de información disponible">
-      <article className="fn-lluvia__indicador">
-        <span className="fn-lluvia__indicador-icon"><CloudOff aria-hidden="true" size={18} /></span>
-        <div><b>Sin dato</b><span>Lluvia observada</span></div>
-      </article>
-      <article className="fn-lluvia__indicador">
-        <span className="fn-lluvia__indicador-icon"><MapPin aria-hidden="true" size={18} /></span>
-        <div><b>{numero.format(conUmbral)} de {numero.format(ZONAS.length)}</b><span>Zonas con umbral de referencia</span></div>
-      </article>
-      <article className="fn-lluvia__indicador fn-lluvia__indicador--pendiente">
-        <span className="fn-lluvia__indicador-icon"><TriangleAlert aria-hidden="true" size={18} /></span>
-        <div><b>{numero.format(sinUmbral)}</b><span>Zonas sin umbral configurado</span></div>
-      </article>
-    </div>
-
-    <section className="pub-card fn-lluvia__tabla" aria-labelledby="lluvia-zonas-titulo">
-      <div className="fn-lluvia__tabla-cabecera">
-        <div>
-          <h3 id="lluvia-zonas-titulo">Umbrales de referencia por zona</h3>
-          <p className="pub-muted">Un umbral es un valor de referencia; no indica la lluvia actual ni confirma una alerta.</p>
+    <ol className="al-pasos">
+      {/* Paso 1 */}
+      <li className="al-paso">
+        <span className="al-num" aria-hidden="true">1</span>
+        <div className="al-caja">
+          <h3>Busque su zona</h3>
+          <div className="al-filtros">
+            <label className="al-buscar">
+              <span className="visually-hidden">Buscar zona, barrio o localidad</span>
+              <Search aria-hidden="true" size={16} />
+              <input type="search" value={busqueda} onChange={e => setBusqueda(e.target.value)} placeholder="Barrio, zona o localidad. Ej.: Rebolo" />
+            </label>
+            <div className="al-chips" role="group" aria-label="Filtrar por amenaza">
+              <button type="button" aria-pressed={filtro === null} className={filtro === null ? 'activo' : undefined} onClick={() => elegirFiltro(null)}>Todas</button>
+              {ORDEN.map(a => {
+                const I = AMENAZAS[a].icono
+                return <button key={a} type="button" aria-pressed={filtro === a} className={filtro === a ? 'activo' : undefined} onClick={() => elegirFiltro(a)}>
+                  <I aria-hidden="true" size={14} />{AMENAZAS[a].nombre}
+                </button>
+              })}
+            </div>
+          </div>
+          <p className="al-conteo" aria-live="polite">{visibles.length === 1 ? '1 zona' : `${numero.format(visibles.length)} zonas`}{elegida ? ' · toque la zona elegida otra vez para quitarla' : ' · toque una para ver su alerta'}</p>
+          <ul className="al-zonas">
+            {visibles.map(z => {
+              const I = AMENAZAS[z.tipo_amenaza].icono
+              const activa = elegida?.id_zona === z.id_zona
+              return <li key={z.id_zona}>
+                <button type="button" aria-pressed={activa} className={`al-zona t-${z.tipo_amenaza}${activa ? ' activa' : ''}`} onClick={() => elegirZona(z)}>
+                  <span className="al-zona-icono"><I aria-hidden="true" size={16} /></span>
+                  <span className="al-zona-texto"><b>{z.nombre_zona}</b><small>{z.localidad} · {z.barrios}</small></span>
+                  <span className="al-zona-umbral">{etiquetaZona(z)}</span>
+                </button>
+              </li>
+            })}
+            {!visibles.length && <li className="al-vacio">No hay zonas que coincidan. Pruebe con otro barrio o quite el filtro.</li>}
+          </ul>
         </div>
-        <span className="fn-lluvia__conteo" aria-live="polite">{numero.format(visibles.length)} {visibles.length === 1 ? 'zona' : 'zonas'}</span>
-      </div>
+      </li>
 
-      <div className="fn-lluvia__filtros">
-        <label className="pub-field fn-lluvia__buscar">
-          Buscar zona, barrio o localidad
-          <span className="fn-lluvia__input-icon">
-            <Search aria-hidden="true" size={16} />
-            <input type="search" value={busqueda} onChange={e => { setBusqueda(e.target.value); setPagina(1) }} placeholder="Ej. Rebolo o ZI-01" />
-          </span>
-        </label>
-        <label className="pub-field">
-          Mostrar
-          <select value={filtro} onChange={e => { setFiltro(e.target.value as Filtro); setPagina(1) }}>
-            <option value="todas">Todas las zonas</option>
-            <option value="configuradas">Con umbral</option>
-            <option value="pendientes">Sin umbral</option>
-          </select>
-        </label>
-      </div>
-
-      <div className="pub-table-wrap">
-        <table className="fn-lluvia__tabla-datos">
-          <thead><tr><th>Zona y barrios</th><th>Tipo de amenaza</th><th className="num">Umbral de referencia</th><th>Lectura actual</th></tr></thead>
-          <tbody>
-            {zonasPagina.map(z => <tr key={z.id_zona}>
-              <td><b>{z.id_zona} · {z.nombre_zona}</b><span className="fn-lluvia__subdato">{z.localidad} · {z.barrios}</span></td>
-              <td>{TIPO[z.tipo_amenaza]}</td>
-              <td className="num">{z.umbral_lluvia_mm_h === null ? <span className="fn-lluvia__sin-umbral">Sin configurar</span> : <b>{numero.format(z.umbral_lluvia_mm_h)} mm/h</b>}</td>
-              <td><span className="fn-lluvia__sin-lectura"><i aria-hidden="true" />Sin lectura</span></td>
-            </tr>)}
-            {!visibles.length && <tr><td colSpan={4} className="pub-muted">No hay zonas que coincidan con los filtros.</td></tr>}
-          </tbody>
-        </table>
-      </div>
-      {totalPaginas > 1 && <nav className="fn-lluvia__paginacion" aria-label="Paginación de zonas">
-        <span>Mostrando {numero.format(primerResultado)}–{numero.format(ultimoResultado)} de {numero.format(visibles.length)} zonas</span>
-        <div className="fn-lluvia__paginacion-controles">
-          <button type="button" onClick={() => setPagina(p => p - 1)} disabled={pagina === 1}>
-            <ChevronLeft aria-hidden="true" size={16} /> Anterior
-          </button>
-          <span aria-live="polite" aria-atomic="true">Página {pagina} de {totalPaginas}</span>
-          <button type="button" onClick={() => setPagina(p => p + 1)} disabled={pagina === totalPaginas}>
-            Siguiente <ChevronRight aria-hidden="true" size={16} />
-          </button>
+      {/* Paso 2 */}
+      <li className="al-paso">
+        <span className="al-num" aria-hidden="true">2</span>
+        <div className="al-caja" aria-live="polite">
+          <h3>Su alerta</h3>
+          {!elegida ? <p className="al-ayuda">Elija una zona en el paso 1 para ver su amenaza y qué se vigila en ella.</p> : <div className={`al-alerta t-${elegida.tipo_amenaza}`}>
+            <div className="al-alerta-zona">
+              <span className="al-alerta-icono"><Icono aria-hidden="true" size={22} /></span>
+              <div><b>{elegida.nombre_zona}</b><small>{elegida.id_zona} · {AMENAZAS[elegida.tipo_amenaza].nombre} · {elegida.localidad}</small><small>Barrios: {elegida.barrios}</small></div>
+            </div>
+            {SENAL[elegida.tipo_amenaza] === 'lluvia' ? <div className="al-alerta-datos">
+              <div>
+                <span>Qué se vigila</span>
+                <b><CloudRain aria-hidden="true" size={18} />Lluvia</b>
+                <small>Las lluvias fuertes pueden causar {elegida.tipo_amenaza === 'inundacion' ? 'inundaciones' : 'deslizamientos'} en esta zona.</small>
+              </div>
+              <div>
+                <span>Umbral de referencia</span>
+                {elegida.umbral_lluvia_mm_h === null
+                  ? <><b className="al-sin">Sin umbral</b><small>Esta zona no tiene un umbral configurado. Siga los avisos oficiales.</small></>
+                  : <><b>{numero.format(elegida.umbral_lluvia_mm_h)} mm/h</b><small>Valor de referencia; requiere validación operativa.</small></>}
+              </div>
+              <div>
+                <span>Lluvia ahora</span>
+                <b className="al-sin">Sin lectura</b>
+                <small>No hay estaciones conectadas.</small>
+              </div>
+            </div> : <div className="al-alerta-datos">
+              <div className="al-ancho">
+                <span>Qué se vigila</span>
+                <b className="al-sin">Sin indicador de alerta en el sistema</b>
+                <small>El sistema no tiene datos para anticipar esta amenaza. Siga los avisos oficiales y de Bomberos, y aplique los consejos del paso 3.</small>
+              </div>
+            </div>}
+          </div>}
         </div>
-      </nav>}
-      <p className="fn-lluvia__fuente">Fuente: cartografía base del proyecto. Los umbrales requieren validación operativa y no sustituyen los avisos oficiales.</p>
-    </section>
+      </li>
 
-    <footer className="fn-lluvia__pie">
-      <p>Ante una emergencia, llama a la línea <b>123</b>.</p>
-      <a href="#mapa-detalle">Consultar mapa de riesgos <ArrowRight aria-hidden="true" size={15} /></a>
+      {/* Paso 3 */}
+      <li className="al-paso">
+        <span className="al-num" aria-hidden="true">3</span>
+        <div className="al-caja">
+          <div className="al-que-hacer-cabecera">
+            <h3>Qué hacer ante {AMENAZAS[amenaza].nombre.toLowerCase()}</h3>
+            {!elegida && <div className="al-chips" role="group" aria-label="Ver consejos de otra amenaza">
+              {ORDEN.map(a => <button key={a} type="button" aria-pressed={amenaza === a} className={amenaza === a ? 'activo' : undefined} onClick={() => setAmenazaGuia(a)}>{AMENAZAS[a].nombre}</button>)}
+            </div>}
+          </div>
+          {elegida && <p className="al-ayuda">Consejos para la amenaza de {elegida.nombre_zona}.</p>}
+          <div className="al-fases">
+            <section className="al-fase antes" aria-labelledby="fase-antes">
+              <h4 id="fase-antes"><ShieldCheck aria-hidden="true" size={18} />Antes de la alerta <span>Prepárese</span></h4>
+              <ul>{acciones.antes.map(t => <li key={t}>{t}</li>)}</ul>
+            </section>
+            <section className="al-fase alerta" aria-labelledby="fase-alerta">
+              <h4 id="fase-alerta"><BellRing aria-hidden="true" size={18} />Cuando hay alerta <span>Actúe</span></h4>
+              <ul>{acciones.alerta.map(t => <li key={t}>{t}</li>)}</ul>
+            </section>
+          </div>
+        </div>
+      </li>
+    </ol>
+
+    <footer className="al-pie">
+      <p>Los umbrales de lluvia son valores de referencia: no indican la lluvia actual ni confirman una alerta, y requieren validación operativa. Esta información no sustituye los avisos oficiales.</p>
+      <a href="#barrios">Consultar el riesgo de mi barrio →</a>
     </footer>
   </section>
 }

@@ -143,10 +143,7 @@ export const MED: Record<Medida, [string, string]> = {
   vigilar: ['Vigilar', 'Ni mitigar ni reubicar bajan los críticos de la zona: visita, control de nuevas ocupaciones y monitoreo.'],
   comunicar: ['Comunicar', 'Zona sin inmuebles críticos: informar a las familias su nivel, la ruta de evacuación y los canales de alerta.'],
 }
-export const QUEHACER: Record<Amenaza, string[]> = {
-  inundacion: ['Conozca la ruta de evacuación y el punto de encuentro de su barrio.', 'Mantenga documentos, medicinas y objetos de valor en un lugar alto.', 'Con lluvia fuerte aléjese del cauce y no cruce corrientes de agua.', 'Mantenga limpio el frente de su vivienda: sin basura que tape sumideros o caños.', 'En emergencia llame a la línea 123.'],
-  deslizamiento: ['Revise grietas nuevas en pisos, paredes o el terreno y repórtelas.', 'No excave, corte ni sobrecargue la ladera; desvíe las aguas lluvias lejos del talud.', 'Si ve agua turbia, árboles inclinados o escucha ruidos del terreno, evacúe de inmediato.', 'Conozca la ruta de evacuación y el punto de encuentro.', 'En emergencia llame a la línea 123.'],
-  incendio_forestal: ['No haga quemas ni arroje colillas o vidrios en lotes con vegetación.', 'Mantenga limpio el lote y el contorno de la vivienda de maleza seca.', 'Conozca la ruta de salida; evite zonas con humo.', 'Reporte focos de fuego de inmediato.', 'En emergencia llame a la línea 123 (Bomberos).'],
-}
+// Los consejos de qué hacer viven en un solo lugar: modules/alertas/acciones.ts.
+export { QUEHACER } from '../alertas/acciones'
 export const fmt = (n: number) => new Intl.NumberFormat('es-CO').format(n)
 export const fmtPuntaje = (n: number) => new Intl.NumberFormat('es-CO', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(n)

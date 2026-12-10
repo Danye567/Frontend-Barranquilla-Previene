@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import Banner from './Banner'
 import MapaZonas from './MapaZonas'
 import AlertasLluvia from '../alertas/AlertasLluvia'
+import { QUEHACER } from '../alertas/acciones'
 import { usePublico } from './datos'
 import type { Amenaza, Barrio, DatosPublicos, MedidaZona } from './datos'
 import '@fontsource/montserrat/latin-400.css'
@@ -13,11 +14,6 @@ import './publico.css'
 
 const TIPO: Record<Amenaza, string> = { inundacion: 'Inundación', deslizamiento: 'Deslizamiento', incendio_forestal: 'Incendio de cobertura vegetal' }
 const MEDIDA: Record<MedidaZona, string> = { reubicar: 'Reubicación asistida', mitigar: 'Obras de mitigación', vigilar: 'Vigilancia y control', comunicar: 'Información a las familias' }
-const QUEHACER: Record<Amenaza, string[]> = {
-  inundacion: ['Conozca la ruta de evacuación y el punto de encuentro de su barrio.', 'Mantenga documentos, medicinas y objetos de valor en un lugar alto.', 'Con lluvia fuerte aléjese del cauce y no cruce corrientes de agua.', 'Mantenga limpio el frente de su vivienda: sin basura que tape sumideros o caños.', 'En emergencia llame a la línea 123.'],
-  deslizamiento: ['Revise grietas nuevas en pisos, paredes o el terreno y repórtelas.', 'No excave, corte ni sobrecargue la ladera; desvíe las aguas lluvias lejos del talud.', 'Si ve agua turbia, árboles inclinados o escucha ruidos del terreno, evacúe de inmediato.', 'Conozca la ruta de evacuación y el punto de encuentro.', 'En emergencia llame a la línea 123.'],
-  incendio_forestal: ['No haga quemas ni arroje colillas o vidrios en lotes con vegetación.', 'Mantenga limpio el lote y el contorno de la vivienda de maleza seca.', 'Conozca la ruta de salida; evite zonas con humo.', 'Reporte focos de fuego de inmediato.', 'En emergencia llame a la línea 123 (Bomberos).'],
-}
 // Cifras pequeñas por barrio: el servidor no las envía para que no se pueda adivinar de qué casa se trata.
 const cifra = (v: number | null, minimo: number) => (v === null ? `menos de ${minimo}` : v)
 
@@ -53,18 +49,13 @@ function VistaBarrios({ d }: { d: DatosPublicos }) {
     <p className="pub-muted">Solo se muestran totales por barrio. Si un barrio tiene menos de {d.minimo} viviendas en riesgo alto o crítico, no se publica la cifra exacta.</p></div>
 }
 
-function VistaQueHacer() {
-  return <div className="pub-two">{(Object.keys(QUEHACER) as Amenaza[]).map(t => <div className="pub-card" key={t}><h2>{TIPO[t]}</h2><ul>{QUEHACER[t].map(x => <li key={x}>{x}</li>)}</ul></div>)}</div>
-}
-
 function VistaInicio({ d }: { d: DatosPublicos | null }) {
   const zonas = d?.zonas.length ?? 14
   const criticas = d ? d.zonas.filter(z => z.total_criticos > 0).length : null
   const accesos = [
     ['#mapa-zonas', 'Mapa de zonas', `Mira en el mapa las ${zonas} zonas de amenaza de la ciudad y qué hacer en cada una.`],
     ['#barrios', 'Barrios', `Busca tu barrio${d ? ` entre ${d.barrios.length}` : ''} y conoce el riesgo de tu sector.`],
-    ['#alertas-lluvia', 'Alertas de lluvia', 'Consulta los umbrales de referencia por zona y la disponibilidad de mediciones.'],
-    ['#que-hacer', '¿Qué hacer?', 'Qué hacer ante inundaciones, deslizamientos e incendios de cobertura vegetal.'],
+    ['#alertas-lluvia', 'Alertas', 'Busca tu zona, conoce su umbral de lluvia y qué hacer antes de una alerta y cuando llegue.'],
   ]
   return <>
     <Banner className="pub-banner" href="#mapa-zonas" etiqueta="Explorar el mapa de zonas" />
@@ -81,5 +72,5 @@ export default function PublicoPanel({ tab }: { tab: string }) {
   const necesita = (vista: (d: DatosPublicos) => ReactNode) =>
     error ? <div className="pub-card" role="alert"><p>No se pudieron cargar los datos. Intente de nuevo en unos minutos.</p></div>
       : d ? vista(d) : <p role="status">Cargando datos…</p>
-  return <div className="pub-panel">{tab === 'inicio' ? <VistaInicio d={d} /> : tab === 'barrios' ? necesita(x => <VistaBarrios d={x} />) : tab === 'alertas-lluvia' ? <AlertasLluvia /> : tab === 'que-hacer' ? <VistaQueHacer /> : necesita(x => <VistaMapa d={x} />)}</div>
+  return <div className="pub-panel">{tab === 'inicio' ? <VistaInicio d={d} /> : tab === 'barrios' ? necesita(x => <VistaBarrios d={x} />) : tab === 'alertas-lluvia' || tab === 'que-hacer' ? <AlertasLluvia /> : necesita(x => <VistaMapa d={x} />)}</div>
 }
