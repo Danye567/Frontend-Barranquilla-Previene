@@ -1,0 +1,69 @@
+/* Ventana "Modelo y calidad": carga de datos en tres pasos, calidad y modelo.
+   Las pestañas y las cifras usan las clases de indicadores.css. */
+
+.cal-pestanas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ind-panel h4 { margin: .75rem 0 .25rem; font-size: .8125rem; color: var(--navy, #0b2f5c); }
+
+.cal-carga { display: grid; gap: .875rem; }
+
+/* Pasos del asistente */
+/* Línea de progreso: círculos numerados unidos por una línea, sin tarjetas. */
+.cal-pasos { display: flex; align-items: center; margin: 0; padding: .25rem 0 .5rem; list-style: none; }
+.cal-pasos li {
+  display: flex; align-items: center; gap: .5rem; flex: 1 1 0; min-width: 0;
+  font-size: .8125rem; color: var(--muted, #6d7f96); white-space: nowrap;
+}
+.cal-pasos li:last-child { flex: 0 0 auto; }
+.cal-pasos li:not(:last-child)::after {
+  content: ''; flex: 1; height: 2px; margin: 0 .75rem; background: var(--line, #dfe7f0); border-radius: 2px;
+}
+.cal-pasos b {
+  display: grid; place-items: center; flex: 0 0 1.75rem; width: 1.75rem; height: 1.75rem; border-radius: 50%;
+  font-size: .8125rem; color: var(--muted, #6d7f96); background: #fff; border: 2px solid var(--line, #dfe7f0);
+}
+.cal-pasos li.actual { color: var(--ink, #193655); font-weight: 700; }
+.cal-pasos li.actual b { color: #fff; background: #347eb6; border-color: #347eb6; box-shadow: 0 0 0 4px #dbe9f6; }
+.cal-pasos li.hecho { color: #1f7a56; font-weight: 600; }
+.cal-pasos li.hecho b { color: #fff; background: #29946b; border-color: #29946b; }
+.cal-pasos li.hecho::after { background: #29946b; }
+
+/* Formulario */
+.cal-form h3 { margin-top: 0; }
+.cal-campos { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem 1rem; }
+.cal-campos label { display: grid; gap: .25rem; font-size: .75rem; font-weight: 600; color: var(--muted, #6d7f96); }
+.cal-campos select, .cal-campos input[type="file"] {
+  font: inherit; font-size: .8125rem; font-weight: 400; color: var(--ink, #193655);
+  padding: .375rem .5rem; border: 1px solid var(--line, #dfe7f0); border-radius: .375rem; background: #fff; max-width: 100%;
+}
+.cal-campos select { min-width: 14rem; }
+.cal-campos select:focus-visible, .cal-campos input:focus-visible { outline: 2px solid #347eb6; outline-offset: 1px; }
+
+.cal-boton {
+  cursor: pointer; font: inherit; font-size: .8125rem; font-weight: 600; color: #fff;
+  background: #0b2f5c; border: 0; border-radius: .375rem; padding: .5625rem 1rem;
+}
+.cal-boton:hover { background: #123f73; }
+.cal-boton:disabled { opacity: .55; cursor: default; }
+.cal-boton:focus-visible { outline: 2px solid #347eb6; outline-offset: 2px; }
+
+/* Avisos y resultado */
+.cal-error {
+  margin: 0; padding: .625rem .875rem; border-radius: .375rem; font-size: .8125rem;
+  color: #be4444; background: #fff0ef; border: 1px solid #f6d0cd;
+}
+.cal-aviso { margin: .75rem 0 .5rem; padding: .625rem .875rem; border-radius: .375rem; font-size: .8125rem; }
+.cal-aviso.rojo { color: #8f2a2a; background: #fff0ef; border-left: 4px solid #be4444; }
+.cal-aviso.verde { color: #1f5e44; background: #eef8f3; border-left: 4px solid #29946b; }
+.cal-accion { display: grid; justify-items: start; gap: .25rem; }
+.cal-errores { max-height: 20rem; overflow: auto; }
+.cal-resumen { margin: 0 0 .5rem; padding: 0; list-style: none; display: grid; gap: .25rem; }
+.cal-resumen b { display: inline-block; min-width: 3rem; color: #be4444; }
+
+.cal-reglas { margin: 0; padding-left: 1.25rem; display: grid; gap: .375rem; line-height: 1.45; }
+
+@media (width <= 640px) {
+  .cal-pestanas { grid-template-columns: 1fr; }
+  .cal-pasos { flex-direction: column; align-items: flex-start; gap: .5rem; }
+  .cal-pasos li:not(:last-child)::after { display: none; }
+  .cal-campos select { min-width: 0; width: 100%; }
+}
