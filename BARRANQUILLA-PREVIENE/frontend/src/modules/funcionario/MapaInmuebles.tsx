@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Map as MapLibreMap, LngLatBoundsLike, MapMouseEvent } from 'maplibre-gl'
+import type { Map as MapLibreMap, LngLatBoundsLike, MapMouseEvent, Marker } from 'maplibre-gl'
 import { NIV, NIVS } from '../publico/niveles'
 import { cargarMapLibre } from '../mapa3d/maplibre'
 import type { Inmueble, ZonaGeo } from './datos'
@@ -23,20 +23,40 @@ const puntosGeo = (l: Inmueble[]) => ({
 const VISTA_3D = { pitch: 45, bearing: -15 }
 const AJUSTE = { padding: 60, maxZoom: 16, duration: 600, ...VISTA_3D }
 
-type Props = { zonas: ZonaGeo[]; puntos: Inmueble[]; zona: string; seleccionado: string | null; onPunto: (id: string) => void; onZona: (id: string) => void }
+type Props = { zonas: ZonaGeo[]; puntos: Inmueble[]; zona: string; seleccionado: string | null; foco: string[]; reinicio: number; onPunto: (id: string) => void; onZona: (id: string) => void }
 
-export default function MapaInmuebles({ zonas, puntos, zona, seleccionado, onPunto, onZona }: Props) {
+export default function MapaInmuebles({ zonas, puntos, zona, seleccionado, foco, reinicio, onPunto, onZona }: Props) {
   const contenedor = useRef<HTMLDivElement>(null)
   const mapa = useRef<MapLibreMap | null>(null)
   const listo = useRef(false)
+  const libreria = useRef<Awaited<ReturnType<typeof cargarMapLibre>> | null>(null)
+  const etiqueta = useRef<Marker | null>(null)
   const [satelite, setSatelite] = useState(false)
-  const estado = useRef({ puntos, zona, seleccionado, satelite, onPunto, onZona })
-  useEffect(() => { estado.current = { puntos, zona, seleccionado, satelite, onPunto, onZona } })
+  const estado = useRef({ puntos, zona, seleccionado, foco, satelite, onPunto, onZona })
+  useEffect(() => { estado.current = { puntos, zona, seleccionado, foco, satelite, onPunto, onZona } })
+
+  // Acerca el mapa a los inmuebles elegidos en el buscador (uno, o todos los de un barrio).
+  const enfocar = () => {
+    etiqueta.current?.remove()
+    etiqueta.current = null
+    const elegidos = estado.current.puntos.filter(i => estado.current.foco.includes(i.id))
+    if (!mapa.current || !elegidos.length) return
+    const lng = elegidos.map(i => i.lng), lat = elegidos.map(i => i.lat)
+    mapa.current.fitBounds([[Math.min(...lng), Math.min(...lat)], [Math.max(...lng), Math.max(...lat)]], { ...AJUSTE, maxZoom: 17 })
+    // Etiqueta flotante con el barrio, en el centro de lo que se enfocó.
+    if (!libreria.current) return
+    const globo = document.createElement('div')
+    globo.className = 'pub-flotante'
+    globo.textContent = [...new Set(elegidos.map(i => i.b))].join(', ')
+    const centro: [number, number] = [(Math.min(...lng) + Math.max(...lng)) / 2, (Math.min(...lat) + Math.max(...lat)) / 2]
+    etiqueta.current = new libreria.current.Marker({ element: globo, anchor: 'bottom', offset: [0, -28] }).setLngLat(centro).addTo(mapa.current)
+  }
 
   useEffect(() => {
     let cancelado = false
     cargarMapLibre().then(maplibregl => {
       if (cancelado || !contenedor.current) return
+      libreria.current = maplibregl
       const m = new maplibregl.Map({ container: contenedor.current, style: 'https://tiles.openfreemap.org/styles/liberty', bounds: limites(zonas), fitBoundsOptions: { padding: 50, maxZoom: 16 }, ...VISTA_3D, cooperativeGestures: true })
       m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }))
       m.on('load', () => {
@@ -68,6 +88,8 @@ export default function MapaInmuebles({ zonas, puntos, zona, seleccionado, onPun
         }
         listo.current = true
         if (e.zona) m.fitBounds(limites(zonas, e.zona), AJUSTE)
+        mapa.current = m
+        enfocar()
       })
       mapa.current = m
     })
@@ -87,6 +109,10 @@ export default function MapaInmuebles({ zonas, puntos, zona, seleccionado, onPun
     const i = seleccionado ? estado.current.puntos.find(x => x.id === seleccionado) : null
     if (i) m.easeTo({ center: [i.lng, i.lat], zoom: Math.max(m.getZoom(), 15), duration: 500 })
   }, [seleccionado])
+
+  useEffect(() => { if (listo.current) enfocar() }, [foco])
+  // Al limpiar los filtros, el mapa vuelve a mostrar toda la ciudad.
+  useEffect(() => { if (listo.current && reinicio) mapa.current?.fitBounds(limites(zonas), AJUSTE) }, [reinicio])
 
   return <div className="pub-map fn-map">
     <div className="pub-map-canvas" ref={contenedor} role="img" aria-label="Mapa de inmuebles por nivel de riesgo" />

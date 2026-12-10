@@ -33,3 +33,35 @@
 
 /* Título de los botones de nivel (Mapa y detalle y Lista priorizada). */
 .fn-filtros .fn-chips::before{content:'Nivel de riesgo';flex-basis:100%;font-size:12px;color:var(--muted)}
+
+/* Buscador de inmueble con lupa, a la derecha de los filtros. */
+.fn-filtros .fn-buscar{margin-left:auto}
+.fn-buscar span{position:relative;display:block}
+.fn-buscar svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
+.fn-filtros .fn-buscar input{padding-left:32px;width:100%;min-width:230px}
+@media (width<=700px){.fn-filtros .fn-buscar{margin-left:0;width:100%}.fn-filtros .fn-buscar input{min-width:0}}
+/* Mismo aspecto que las listas de los demás filtros. */
+.fn-filtros .fn-buscar input{appearance:none;font:inherit;font-size:13px;padding:6px 8px 6px 32px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);box-sizing:border-box}
+.fn-filtros .fn-buscar-barrio{margin-left:0}.fn-filtros .fn-buscar-barrio input{min-width:190px}.fn-buscar-barrio .fn-sugerencias{left:0;right:auto}
+.fn-sugerencias{position:absolute;top:calc(100% + 4px);right:0;z-index:20;width:max(100%,290px);margin:0;padding:4px;list-style:none;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px #0b2f5c2e;max-height:300px;overflow:auto}
+.fn-sugerencias li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 8px;border-radius:6px;font-size:13px;color:var(--ink);cursor:pointer}
+.fn-sugerencias li:hover,.fn-sugerencias li[aria-selected=true]{background:#eef3f8}
+.fn-sugerencias li small{font-size:11px;color:var(--muted);white-space:nowrap}
+@media (width<=700px){.fn-sugerencias{width:100%}}
+
+/* Tarjetas de cifras: título arriba, cifra abajo (alineadas) y toda la tarjeta abre el detalle. */
+.fn-kpis-titulo{margin:0 0 10px;font-size:18px;line-height:1.3;font-weight:700;color:var(--ink)}
+.fn-kpi-abre{position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:8px;transition:border-color .15s,box-shadow .15s}
+.fn-kpi-abre:hover,.fn-kpi-abre:focus-within{border-color:#0756b9;box-shadow:0 4px 12px #0b2f5c1f}
+.fn-kpi-abre h2{margin:0;font-size:13px;line-height:1.3;font-weight:600;color:var(--ink)}
+.fn-kpi-abre h2 button{font:inherit;color:inherit;text-align:left;background:none;border:0;padding:0;cursor:pointer}
+.fn-kpi-abre h2 button::after{content:'';position:absolute;inset:0;border-radius:10px}
+.fn-kpi-abre b{font-size:28px;color:var(--ink)}
+.fn-kpi-abre.c b{color:var(--crit)}.fn-kpi-abre.g b{color:var(--bajo)}
+.fn-modal{position:fixed;inset:0;margin:auto;width:min(520px,calc(100vw - 24px));max-height:85vh;padding:0;border:0;border-radius:14px;box-shadow:0 20px 50px #0b2f5c55;overflow:auto}
+.fn-modal::backdrop{background:#0a192d8c}
+.fn-modal-caja{position:relative;padding:20px;color:var(--ink);font-size:13px}
+.fn-modal-caja .fn-kpi{border:0;padding:0 28px 0 0;background:none}
+.fn-modal-caja .fn-kpi b{display:block;margin-top:6px;font-size:34px}
+.fn-modal-caja h2{margin:0;font-size:16px}
+.fn-modal-x{position:absolute;top:10px;right:12px;width:30px;height:30px;border:0;border-radius:50%;background:#eef3f8;color:var(--ink);font-size:20px;line-height:1;cursor:pointer}

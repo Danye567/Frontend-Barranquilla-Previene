@@ -3,9 +3,10 @@ import MapaInmuebles from '../MapaInmuebles'
 import { NIV } from '../../publico/niveles'
 import { fmt, fmtPuntaje, MED } from '../datos'
 import type { Datos, Inmueble } from '../datos'
-import { Badge, Barra, Kpi } from './comunes'
+import { Badge, Barra } from './comunes'
 import type { Ctx } from './contexto'
 import FiltrosUI from './Filtros'
+import KpisDetalle from './KpisDetalle'
 
 // Ventana "Mapa y detalle" (también es la de Inicio del panel de oficina).
 function Factores({ i }: { i: Inmueble }) {
@@ -31,17 +32,12 @@ function Detalle({ d, i, onFicha }: { d: Datos; i: Inmueble | undefined; onFicha
 }
 
 export default function VistaMapa({ d, f, setF, lista, sel, setSel, ficha }: Ctx) {
-  const C = d.porNivel.critico, S = d.simulacion
   const personas = useMemo(() => lista.reduce((a, i) => a + i.per, 0), [lista])
   return <>
-    <div className="fn-kpis">
-      <Kpi v={fmt(C.inmuebles)} l="inmuebles en riesgo crítico" c="c" /><Kpi v={fmt(C.personas)} l="personas en riesgo crítico" c="c" />
-      <Kpi v={C.menores_5} l="menores de 5 años en crítico" /><Kpi v={C.adultos_mayores} l="adultos mayores en crítico" /><Kpi v={C.discapacidad} l="personas con discapacidad en crítico" />
-      <Kpi v={`${S.criticos_que_bajan} de ${S.criticos_antes}`} l="críticos que bajan de nivel con el plan" c="g" />
-    </div>
+    <KpisDetalle d={d} />
     <FiltrosUI d={d} f={f} setF={setF} />
     <div className="pub-grid">
-      <div><MapaInmuebles zonas={d.zonasGeo} puntos={lista} zona={f.zona} seleccionado={sel} onPunto={setSel} onZona={z => setF({ ...f, zona: z })} />
+      <div><MapaInmuebles zonas={d.zonasGeo} puntos={lista} zona={f.zona} seleccionado={sel} foco={f.foco} reinicio={f.reinicio} onPunto={setSel} onZona={z => setF({ ...f, zona: z })} />
         <p className="pub-muted fn-cnt" aria-live="polite">{fmt(lista.length)} inmuebles · {fmt(personas)} personas con los filtros actuales. En pantallas táctiles use dos dedos para mover el mapa.</p></div>
       <div className="pub-side"><Detalle d={d} i={d.inmuebles.find(i => i.id === sel)} onFicha={ficha} /></div>
     </div>

@@ -18,8 +18,10 @@ type IconName = 'home' | 'map' | 'upload' | 'visits' | 'plan' | 'chart' | 'alert
 const icons: Record<IconName, LucideIcon> = { home: House, map: MapIcon, upload: FileUp, visits: HousePlus, plan: ShieldCheck, chart: ChartNoAxesColumn, alerts: Bell, reports: FileText, settings: Settings, bell: Bell, chevron: ChevronRight, arrow: ArrowRight, pin: MapPin, plus: Plus, minus: Minus, locate: LocateFixed, expand: Expand, users: UsersRound, warning: TriangleAlert, check: CheckCircle2, clipboard: ClipboardCheck, zap: Zap, menu: Menu, close: X, login: LogIn, logout: LogOut }
 function Icon({ name, size = 18 }: { name: IconName; size?: number }) { const Glyph = icons[name]; return <Glyph aria-hidden="true" size={size} strokeWidth={1.9} /> }
 const quick = [
-  ['Mapa de Riesgos', 'Explore el mapa interactivo y consulte la información', 'map', '#mapa-detalle'], ['Lista priorizada', 'Consulte los inmuebles ordenados por riesgo', 'clipboard', '#lista-priorizada'],
-  ['Alertas Tempranas', 'Reciba notificaciones sobre zonas críticas', 'alerts', '#alertas-panel'], ['Planes de Prevención', 'Conozca las estrategias por zona', 'plan', '#plan-zona'],
+  ['Mapa de Riesgos', 'Explore el mapa interactivo y consulte la información', 'map', '#mapa-detalle', 'panel-prevenir-hoy.png', 'foto'],
+  ['Gestión de Visitas', 'Consulte los datos que requieren visita de verificación', 'clipboard', '#modelo-calidad', 'acceso-visitas.jpg', 'visitas'],
+  ['Alertas Tempranas', 'Reciba notificaciones sobre zonas críticas', 'alerts', '#alertas-panel', 'acceso-alertas.jpg', 'alertas'],
+  ['Planes de Prevención', 'Conozca las estrategias por zona', 'plan', '#plan-zona', 'acceso-planes.jpg', 'planes'],
 ] as const
 const FUNC_TABS = funcionarioNav.filter(i => i.href !== '#inicio').map(i => i.href.slice(1)).concat(publicNav.map(i => i.href.slice(1)).filter(h => h !== 'alertas-lluvia' && h !== 'mapa-zonas' && h !== 'inicio'))
 export default function Home() {
@@ -53,7 +55,7 @@ export default function Home() {
           <Banner href="#mapa-detalle" etiqueta="Explorar el mapa de riesgos" />
           <Indicadores />
         </section>
-        <section className="quick-section"><div className="section-heading"><h2><Icon name="zap" size={17} />Accesos rápidos</h2></div><div className="quick-grid">{quick.map(([title, description, icon, href]) => <a href={href} className="quick-card" key={title}><img src="/images/barranquilla.svg" alt="" /><span className="quick-wash" /><span className="quick-card-content"><span className="quick-icon"><Icon name={icon} size={19} /></span><strong>{title}</strong><small>{description}</small></span><span className="quick-arrow"><Icon name="arrow" size={15} /></span></a>)}</div></section>
+        <section className="quick-section"><div className="section-heading"><h2><Icon name="zap" size={17} />Accesos rápidos</h2></div><div className="quick-grid">{quick.map(([title, description, icon, href, imagen, tipo]) => <a href={href} className={`quick-card quick-${tipo}`} key={title}><img src={`/images/${imagen}`} alt="" /><span className="quick-wash" /><span className="quick-card-content"><span className="quick-icon"><Icon name={icon} size={20} /></span><strong>{title}</strong><small>{description}</small></span><span className="quick-arrow"><Icon name="arrow" size={15} /></span></a>)}</div></section>
         <section className="lower-grid" aria-label="Monitoreo territorial"><Alertas /></section>
         <Mapa3D />
         </> : <PublicoPanel tab={current.slice(1)} />}

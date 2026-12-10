@@ -68,3 +68,9 @@
 .pub-mascota{position:absolute;right:10px;bottom:8px;height:64%;width:auto;max-width:32%;object-fit:contain;pointer-events:none}
 @media (width<=540px){.pub-acceso-mapa{padding-right:40%}}
 .pub-casas{height:36%;max-width:34%}
+
+/* Etiquetas flotantes del mapa de zonas: globo con un tallo que baja hasta la zona. */
+.pub-flotante{background:#a3100c;color:#fff;border:2px solid #fff;border-radius:7px;padding:2px 7px;font:700 11px/1.4 Montserrat,sans-serif;cursor:pointer;box-shadow:0 4px 10px #0006}
+.pub-flotante::before{content:'';position:absolute;left:50%;top:100%;width:2px;height:24px;margin-left:-1px;background:#fff;box-shadow:0 0 3px #0008}
+.pub-flotante::after{content:'';position:absolute;left:50%;top:calc(100% + 22px);width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#fff;box-shadow:0 0 4px #000a}
+.pub-flotante:hover,.pub-flotante:focus-visible{background:#0756b9;z-index:2}
