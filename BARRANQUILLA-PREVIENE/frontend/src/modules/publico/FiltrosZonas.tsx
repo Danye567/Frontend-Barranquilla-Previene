@@ -1,5 +1,6 @@
 // Filtros del mapa público. Trabajan por zona, porque la vista pública solo tiene totales por zona (R8).
 import Lista from '../funcionario/vistas/Lista'
+import BarriosModal from '../funcionario/vistas/BarriosModal'
 import '../funcionario/funcionario.css'
 import './FiltrosZonas.css'
 import type { Zona } from './datos'
@@ -55,6 +56,7 @@ export default function FiltrosZonas({ zonas, f, setF }: { zonas: Zona[]; f: Fil
     </div>
     <div className="fn-chips fn-capas">{CAPAS.map(([c, texto, fondo, tinta]) => <button type="button" key={c} className={`fn-chip ${f.capa === c ? 'on' : ''}`} aria-pressed={f.capa === c}
       style={f.capa === c ? { background: fondo, color: tinta } : undefined} onClick={() => setF({ ...f, capa: f.capa === c ? null : c })}>{texto}</button>)}
-      <button type="button" className="fn-chip" onClick={() => setF(SIN_FILTROS)}>Limpiar filtros</button></div>
+      <button type="button" className="fn-chip" onClick={() => setF(SIN_FILTROS)}>Limpiar filtros</button>
+      <BarriosModal /></div>
   </div>
 }
