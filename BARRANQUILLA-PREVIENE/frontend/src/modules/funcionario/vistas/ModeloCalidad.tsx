@@ -124,15 +124,15 @@ function CargarDatos() {
 
     <form className="pub-card cal-form" onSubmit={revisar}>
       <h3>Paso 1. Elija el archivo y revíselo</h3>
-      <p className="pub-muted">La revisión no guarda nada: solo dice qué filas sirven y cuáles tienen errores. El archivo debe ser CSV en UTF-8, con las columnas de PLAN.md.</p>
+      <p className="pub-muted">La revisión no guarda nada: solo dice qué filas sirven y cuáles tienen errores. Formatos: CSV, TXT (separado por tabulador, punto y coma o coma), Excel .xlsx (primera hoja) o JSON (lista de registros). La primera fila o las claves deben ser las columnas de PLAN.md; los textos, en UTF-8.</p>
       <div className="cal-campos">
         <label>Tipo de archivo
           <select value={tipo} onChange={e => { setTipo(e.target.value as TipoArchivo); reiniciar() }} disabled={Boolean(ocupado)}>
             {(Object.keys(TIPOS_ARCHIVO) as TipoArchivo[]).map(t => <option key={t} value={t}>{TIPOS_ARCHIVO[t]}</option>)}
           </select>
         </label>
-        <label>Archivo CSV
-          <input type="file" accept=".csv,text/csv" disabled={Boolean(ocupado)}
+        <label>Archivo (CSV, Excel, JSON o TXT)
+          <input type="file" accept=".csv,.txt,.xlsx,.json,text/csv,text/plain,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" disabled={Boolean(ocupado)}
             onChange={e => { setArchivo(e.target.files?.[0] ?? null); reiniciar() }} />
         </label>
         <button type="submit" className="cal-boton" disabled={!archivo || Boolean(ocupado)}>
