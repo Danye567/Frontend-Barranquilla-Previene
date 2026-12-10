@@ -15,7 +15,7 @@ const MEDIDAS: Record<Medida, { etiqueta: string; color: string }> = {
 const AMENAZAS: Record<TipoAmenaza, string> = {
   inundacion: 'Inundación',
   deslizamiento: 'Deslizamiento',
-  incendio_forestal: 'Incendio forestal',
+  incendio_forestal: 'Incendio de cobertura vegetal',
 }
 
 const numero = (n: number) => n.toLocaleString('es-CO')

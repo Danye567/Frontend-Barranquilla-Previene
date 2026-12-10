@@ -14,7 +14,7 @@ export default function VistaIndicadores({ d }: { d: Datos }) {
   const medidas = (Object.keys(MED) as Medida[]).filter(m => S.por_medida[m])
   return <>
     <div className="fn-kpis">
-      <Kpi v={`${S.criticos_que_bajan} / ${S.criticos_antes}`} l="inmuebles críticos que bajan de nivel con el plan" c="g" />
+      <Kpi v={`${fmt(S.criticos_que_bajan)} de ${fmt(S.criticos_antes)}`} l="inmuebles críticos que bajan de nivel con el plan" c="g" />
       <Kpi v={`${fmt(S.personas_antes)} → ${fmt(S.personas_despues)}`} l="personas en riesgo crítico, antes y después del plan" c="g" />
       <Kpi v={medidas.map(m => `${S.por_medida[m]} ${MED[m][0].toLowerCase()}`).join(' · ')} l="zonas por medida" />
     </div>

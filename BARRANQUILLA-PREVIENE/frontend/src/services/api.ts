@@ -3,9 +3,12 @@ import type { Respuesta } from '../shared/types/api.types'
 
 // Ruta base de la API (POST /api/login, etc.). Se puede cambiar con VITE_API_URL.
 // withCredentials envía la cookie de sesión, que es HttpOnly: el código no la puede leer.
+// timeout: si el servidor no responde en 30 segundos, la petición falla y la pantalla
+// muestra el error, en vez de quedarse en "Cargando" para siempre.
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? '/api',
   withCredentials: true,
+  timeout: 30000,
 })
 
 // Evento que se emite cuando el servidor responde 401: la sesión no existe o venció.

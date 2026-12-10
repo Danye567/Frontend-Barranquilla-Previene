@@ -24,7 +24,8 @@ export default function VistaModelo({ d }: { d: Datos }) {
       <p><b>Niveles:</b> crítico ≥ 40 · alto ≥ 25 · medio ≥ 15 · bajo &lt; 15</p>
       <h3>Amenaza</h3><div>Tipo y nivel del lugar, distancia al cauce o a la vegetación, y pendiente. El muro de contención multiplica la amenaza de deslizamiento por 0,7.</div>
       <h3>Vulnerabilidad física</h3><div>Estado 35 % · material 30 % · eventos previos 20 % · alcantarillado 10 % · ocupación 5 %</div>
-      <h3>Vulnerabilidad social (hogar más frágil)</h3><div>Personas que necesitan ayuda 50 % · SISBÉN 30 % · tenencia 20 %</div>
-      <h3>Exposición</h3><div>Residencial y mixto: 0,5 + 0,5 × (personas − 1) ÷ 9, máximo 1. Comercial: 0,4.</div></div>
+      <h3>Vulnerabilidad social (hogar más frágil)</h3><div>Personas que necesitan ayuda (menores de 5 años, adultos mayores y personas con discapacidad) 50 % · SISBÉN 30 % · tenencia 20 %. Si el inmueble no tiene hogares, cuenta solo la vulnerabilidad física.</div>
+      <h3>Exposición</h3><div>Residencial y mixto: 0,5 + 0,5 × (personas − 1) ÷ 9, máximo 1. Comercial: 0,4.</div>
+      <p className="pub-muted">Los datos son sintéticos: los barrios existen, pero los inmuebles, hogares, zonas y eventos son inventados para la prueba.</p></div>
   </div>
 }
